@@ -6,6 +6,8 @@ public:
   bool begin(WiFiClient&, const String&) { return false; }
   bool begin(const String&) { return false; }
   void useHTTP10(bool) {}
+  // API Arduino-ESP32 3.3.13 : le faux client de gnsstest doit la refléter.
+  void setReuse(bool) {}
   void setConnectTimeout(int) {}
   void setUserAgent(const char*) {}
   void setUserAgent(const String&) {}

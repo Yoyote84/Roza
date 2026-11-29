@@ -1,6 +1,6 @@
 # ROZA — étape 3/5 : sécurisation des mises à jour
 
-## État du dépôt (29 novembre 2026)
+## État du dépôt (30 novembre 2026)
 
 Le mécanisme A/B OTA, la signature ECDSA P-256 du manifeste, la validation TLS, SHA-256, le contrôle de version, l'installation sur le slot inactif, et le rollback ESP-IDF étaient déjà présents dans le dépôt. Cette étape ne les réécrit pas à l'aveugle : elle renforce leurs tests de garde.
 
@@ -45,6 +45,8 @@ Cette migration initiale est une opération de flashage et doit être exécutée
 ## Éléments qui nécessitent encore confirmation
 
 - [x] Analyse du run #229 : le 25 novembre 2026, la compilation a atteint la limite de 120 minutes à cause d'une boucle de reconstruction HybridCompile. La séparation de la source versionnée `sdkconfig.roza.defaults` et de la sortie générée `sdkconfig.defaults` a été intégrée.
+- [x] Run #231 (commit `e11e9f75afff05c8d78051d55d4ff58a1e9aec17`) : compilation PlatformIO réussie et contrôle de retrait du jeu réussi ; la suite logicielle s'arrête sur `gnsstest`, car le faux `HTTPClient` du banc de test ne déclarait pas `setReuse(bool)`, pourtant présent dans Arduino-ESP32 3.3.13. La correction est limitée au stub de test ; aucune option TLS ni aucun code réseau de production n'est supprimé.
+- [ ] Relancer la CI après synchronisation du stub et confirmer les tests suivants, le paquetage USB/A-B et le rendu du simulateur.
 - [ ] Configuration GitHub Actions du secret `ROZA_OTA_SIGNING_KEY_PEM` : inaccessible depuis le connecteur, et non confirmée. Sans ce secret, le pipeline ne publie pas de manifeste OTA installable signé; ne pas utiliser de manifeste non signé.
 - [ ] Essai sur Cardputer ADV réel : migration USB, vérification, installation OTA, démarrage, retour arrière simulé si possible. À faire en étape 5.
 - [ ] Secure Boot et chiffrement flash : volontairement non activés automatiquement, car leur provisioning peut rendre la récupération difficile ou irréversible.
