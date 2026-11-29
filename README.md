@@ -21,11 +21,11 @@ cd firmware
 pio run -e cardputer-adv
 ```
 
-La configuration cible un ESP32-S3 avec 8 Mo de Flash. La table de partitions dédiée `partitions_8MB.csv` réserve une seule partition applicative (pas de double slot OTA). La taille réelle du binaire et la mémoire disponible doivent être contrôlées à chaque compilation.
+La configuration cible un ESP32-S3 avec 8 Mo de Flash. La table `firmware/partitions_8MB.csv` réserve deux slots applicatifs A/B de `0x3F0000` octets, plus `otadata`, afin de permettre l'installation sur le slot inactif et le retour arrière. Une ancienne installation ROZA à partition `factory` unique nécessite une migration USB unique vers cette table avant la première OTA. Le kit de migration vérifié conserve NVS et PHY et ne touche pas à la microSD ; l'image complète de flash USB, elle, réinitialise les réglages NVS. La taille réelle du binaire et la mémoire disponible doivent être contrôlées à chaque compilation.
 
 ## Compilation continue
 
-Le workflow [ROZA Firmware Build](.github/workflows/roza_esp32s3.yml) compile l'environnement PlatformIO `cardputer-adv` sur chaque changement pertinent de `main`, sur les pull requests vers `main` et sur déclenchement manuel. Il publie les binaires uniquement si les trois fichiers attendus sont produits.
+Le workflow [ROZA Firmware Build](.github/workflows/roza_esp32s3.yml) compile l'environnement PlatformIO `cardputer-adv` sur chaque changement pertinent de `main`, sur les pull requests vers `main` et sur déclenchement manuel. Il publie les artefacts uniquement si les quatre sorties attendues (`firmware.bin`, `firmware.elf`, `bootloader.bin` et `partitions.bin`) sont produites.
 
 ## Contraintes matérielles et de sécurité
 

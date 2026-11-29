@@ -118,6 +118,19 @@ class OtaSecurityTests(unittest.TestCase):
         self.assertIn("CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y",
                       (ROOT / "sdkconfig.roza.defaults").read_text())
 
+    def test_signature_digest_uses_supported_mbedtls_sha256_api(self):
+        source = (ROOT / "src" / "ota_update.cpp").read_text()
+        self.assertIn("#include <mbedtls/sha256.h>", source)
+        self.assertIn("mbedtls_sha256(", source)
+        self.assertNotIn("mbedtls_sha256_ret(", source)
+
+    def test_ota_screen_uses_existing_secondary_theme_color(self):
+        source = (ROOT / "src" / "ota_update.cpp").read_text()
+        globals_header = (ROOT / "src" / "globals.h").read_text()
+        self.assertIn("ICON_DIM", globals_header)
+        self.assertIn("ICON_DIM", source)
+        self.assertNotIn("TFT_WHITE_DIM", source)
+
     def test_manifest_parser_fails_closed_and_pins_binary_url(self):
         source = (ROOT / "src" / "ota_update.cpp").read_text()
         self.assertIn('strcmp(url,FIRMWARE_URL)!=0', source)

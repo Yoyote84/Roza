@@ -1,6 +1,6 @@
 # ROZA — étape 3/5 : sécurisation des mises à jour
 
-## État du dépôt (25 novembre 2026)
+## État du dépôt (29 novembre 2026)
 
 Le mécanisme A/B OTA, la signature ECDSA P-256 du manifeste, la validation TLS, SHA-256, le contrôle de version, l'installation sur le slot inactif, et le rollback ESP-IDF étaient déjà présents dans le dépôt. Cette étape ne les réécrit pas à l'aveugle : elle renforce leurs tests de garde.
 
@@ -44,11 +44,11 @@ Cette migration initiale est une opération de flashage et doit être exécutée
 
 ## Éléments qui nécessitent encore confirmation
 
-- [ ] CI du commit `777303a817874515ab9e858e2c73efba1077a913` : le run #229 du 25 novembre 2026 a atteint la limite de 120 minutes. L'analyse des journaux a révélé une boucle HybridCompile : `custom_sdkconfig` lisait `sdkconfig.defaults`, que pioarduino réécrit comme fichier généré avec son marqueur de cache. Son horodatage changeait, invalidant le hash à chaque passage et relançant la reconstruction du framework. Correction appliquée ici : la source versionnée est séparée dans `sdkconfig.roza.defaults`; `sdkconfig.defaults` redevient la sortie générée et est ignoré par Git. Le nouveau run doit confirmer une seule reconstruction hybride, puis réussir la compilation, les tests OTA/régression, le packaging et le rendu.
+- [x] Analyse du run #229 : le 25 novembre 2026, la compilation a atteint la limite de 120 minutes à cause d'une boucle de reconstruction HybridCompile. La séparation de la source versionnée `sdkconfig.roza.defaults` et de la sortie générée `sdkconfig.defaults` a été intégrée.
 - [ ] Configuration GitHub Actions du secret `ROZA_OTA_SIGNING_KEY_PEM` : inaccessible depuis le connecteur, et non confirmée. Sans ce secret, le pipeline ne publie pas de manifeste OTA installable signé; ne pas utiliser de manifeste non signé.
 - [ ] Essai sur Cardputer ADV réel : migration USB, vérification, installation OTA, démarrage, retour arrière simulé si possible. À faire en étape 5.
 - [ ] Secure Boot et chiffrement flash : volontairement non activés automatiquement, car leur provisioning peut rendre la récupération difficile ou irréversible.
 
 ## Conclusion
 
-Le code OTA et ses garde-fous renforcés sont intégrés. La clôture logicielle de l'étape 3 dépend encore de la CI du commit courant. La publication d'un manifeste OTA installable dépend également de la présence du secret `ROZA_OTA_SIGNING_KEY_PEM` et de sa correspondance avec la clé publique embarquée. Les essais de migration, d'installation, de démarrage et de retour arrière sur le Cardputer ADV physique restent réservés à l'étape 5. Ne pas annoncer une OTA signée disponible tant qu'un manifeste n'a pas réellement été publié et vérifié.
+Le code OTA, les tests cryptographiques et le paquetage A/B sont intégrés. La clôture logicielle de l'étape 3 reste conditionnée à une CI verte sur le commit courant, incluant la compilation, les tests, le paquetage et le rendu. La publication d'un manifeste OTA installable dépend aussi de la présence du secret `ROZA_OTA_SIGNING_KEY_PEM` et de sa correspondance avec la clé publique embarquée ; le connecteur ne permet pas de confirmer ce secret. Les essais de migration, d'installation, de démarrage et de retour arrière sur le Cardputer ADV physique restent réservés à l'étape 5. Ne pas annoncer une OTA signée disponible tant qu'un manifeste n'a pas réellement été publié et vérifié.

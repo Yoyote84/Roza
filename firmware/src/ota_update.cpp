@@ -52,7 +52,7 @@ static bool verifySignature(const OtaManifest& m){
  if(mbedtls_base64_decode(sig,sizeof(sig),&sigLen,
     (const unsigned char*)m.signature,strlen(m.signature))!=0||!sigLen)return false;
  uint8_t digest[32];
- if(mbedtls_sha256_ret((const unsigned char*)payload,(size_t)n,digest,0)!=0)return false;
+ if(mbedtls_sha256((const unsigned char*)payload,(size_t)n,digest,0)!=0)return false;
  mbedtls_pk_context key;mbedtls_pk_init(&key);
  const int parsed=mbedtls_pk_parse_public_key(&key,
    (const unsigned char*)ROZA_OTA_PUBLIC_KEY_PEM,sizeof(ROZA_OTA_PUBLIC_KEY_PEM));
@@ -189,9 +189,9 @@ void drawOta(){
   snprintf(line,sizeof(line),"Nouveau build : %lu",(unsigned long)manifest.build);
   cv.setTextColor(ACCENT,TFT_BLACK);cv.drawString(line,7,48);
   snprintf(line,sizeof(line),"%lu Ko / SHA-256 OK",(unsigned long)(manifest.size/1024));
-  cv.setTextColor(TFT_WHITE_DIM,TFT_BLACK);cv.drawString(line,7,64);
+  cv.setTextColor(ICON_DIM,TFT_BLACK);cv.drawString(line,7,64);
  }else{
-  cv.setTextColor(state==OTA_ERROR?TFT_RED:TFT_WHITE_DIM,TFT_BLACK);cv.drawString(message,7,52);
+  cv.setTextColor(state==OTA_ERROR?TFT_RED:ICON_DIM,TFT_BLACK);cv.drawString(message,7,52);
  }
  cv.setTextColor(ACCENT,TFT_BLACK);cv.setTextDatum(bottom_left);
  cv.drawString("R/Entree verifier  Y installer",6,SH-2);

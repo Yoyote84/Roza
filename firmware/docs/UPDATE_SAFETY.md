@@ -24,7 +24,7 @@ Le script de migration vérifie d'abord SHA256SUMS-migration.txt pour les quatre
 5. L'application est écrite dans le slot inactif. Update.setSHA256() et Update.end() contrôlent l'intégralité du binaire avant d'activer le nouvel emplacement.
 6. Au premier démarrage, le bootloader place l'application en attente de confirmation. ROZA ne la confirme qu'après le contrôle essentiel écran/canvas. Si elle redémarre ou perd l'alimentation avant confirmation, le bootloader doit revenir au slot précédent.
 
-Le rollback dépend de CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y, défini dans firmware/sdkconfig.defaults et transmis au build pioarduino par custom_sdkconfig.
+Le rollback dépend de `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`, défini dans `firmware/sdkconfig.roza.defaults` (source versionnée distincte du `sdkconfig.defaults` généré par pioarduino) et transmis au build via `custom_sdkconfig`.
 
 ## Signature et secret GitHub
 
