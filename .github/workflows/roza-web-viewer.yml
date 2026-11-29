@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "firmware/src/**"
+      # Les bancs de test et outils doivent eux aussi déclencher le contrôle complet.
+      - "firmware/tools/**"
+      - "firmware/docs/**"
       - "firmware/tools/uisim/**"
       - "firmware/platformio.ini"
       - "firmware/partitions_8MB.csv"
