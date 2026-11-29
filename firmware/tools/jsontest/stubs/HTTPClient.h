@@ -69,6 +69,9 @@ class Client {};
 class HTTPClient {
 public:
   void useHTTP10(bool) { g_mockHttp.useHttp10Called = true; }
+  // API Arduino-ESP32 3.3.13 utilisée par src/http_json.h.
+  void setReuse(bool) {}
+  static String errorToString(int) { return String("mock network error"); }
   void setConnectTimeout(uint32_t ms) { g_mockHttp.capturedConnectTimeout = ms; }
   void setTimeout(uint32_t ms) { g_mockHttp.capturedTimeout = ms; }
 
@@ -88,6 +91,7 @@ public:
   int GET() { return g_mockHttp.httpCode; }
 
   Stream& getStream() { return g_mockHttp.stream; }
+  int getSize() { return static_cast<int>(g_mockHttp.responseBody.size()); }
   String getString() { return String(g_mockHttp.responseBody.c_str()); }
 
   void end() { g_mockHttp.endCalled = true; }
