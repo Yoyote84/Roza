@@ -126,10 +126,44 @@ uint16_t ACCENT, CARD_BG, DIM_BORDER, ICON_DIM;
 static void* cvMem = nullptr;
 static const size_t CANVAS_POISON_OVERHEAD = 12;   // 8 字节头(canary+长度) + 4 字节尾 canary
 
-static size_t canvasAllocBytes() {
-  size_t need = (size_t)SW * SH * 2;
-  const size_t cls = 65536 - CANVAS_POISON_OVERHEAD;
+static size_t canvasAllocBytes(uint8_t depth) {
+  const size_t need = (size_t)SW * SH * (depth / 8);
+  const size_t cls = (depth == 16 ? 65536u : 32768u) - CANVAS_POISON_OVERHEAD;
   return need < cls ? cls : need;
+}
+
+static uint8_t s_canvasDepth = 16;
+static bool s_canvasFailureLogged = false;
+
+// All applications draw through M5Canvas; LovyanGFX supports both RGB565 (16-bit)
+// and RGB332 (8-bit) sprites and converts the latter when pushing to the LCD.
+// Try full fidelity first, then a half-sized emergency buffer under heap pressure.
+static bool canvasTryRestore(uint8_t depth) {
+  const size_t need = (size_t)SW * SH * (depth / 8);
+  const size_t preferred = canvasAllocBytes(depth);
+  void* mem = heap_caps_malloc(preferred, MALLOC_CAP_DMA);
+  if (!mem && preferred != need) {
+    mem = heap_caps_malloc(need, MALLOC_CAP_DMA);
+  }
+  if (!mem) return false;
+
+  cv.setColorDepth(depth);
+  cv.setBuffer(mem, SW, SH, depth);
+  if (!cv.getBuffer()) {
+    heap_caps_free(mem);
+    cv.setColorDepth(16);
+    return false;
+  }
+
+  cvMem = mem;
+  s_canvasDepth = depth;
+  cv.setTextDatum(top_left);
+  cv.setFont(&fonts::Font0);
+  if (debugOn) {
+    Serial.printf("[canvas] restore OK depth=%u bytes=%u\\n",
+                  (unsigned)depth, (unsigned)need);
+  }
+  return true;
 }
 
 void canvasRelease() {
@@ -139,7 +173,7 @@ void canvasRelease() {
   if (cvMem) {
     heap_caps_free(cvMem);
     cvMem = nullptr;
-    if (debugOn) Serial.printf("[canvas] released\n");
+    if (debugOn) Serial.printf("[canvas] released\\n");
   }
 }
 
@@ -152,23 +186,30 @@ void canvasRestore() {
   // 统一由 bgFetchService() 在删掉工人任务之后恢复（见 bg_fetch.h）。
   if (bgFetchBusy()) return;
   if (!cv.getBuffer() && SW > 0 && SH > 0) {
-    // DMA：跟 createSprite 默认一致，pushSprite 走 SPI DMA 要求
-    cvMem = heap_caps_malloc(canvasAllocBytes(), MALLOC_CAP_DMA);
-    if (!cvMem) cvMem = heap_caps_malloc((size_t)SW * SH * 2, MALLOC_CAP_DMA);   // 块合并变大时还能要到
-    if (!cvMem) {
-      if (debugOn) Serial.printf("[canvas] restore FAILED\n");
+    if (canvasTryRestore(16) || canvasTryRestore(8)) {
+      s_canvasFailureLogged = false;
+      if (s_canvasDepth == 8 && debugOn) {
+        Serial.println("[canvas] low-memory RGB332 fallback active");
+      }
       return;
     }
-    cv.setColorDepth(16);
-    cv.setBuffer(cvMem, SW, SH, 16);
-    cv.setTextDatum(top_left);
-    cv.setFont(&fonts::Font0);
-    if (debugOn) Serial.printf("[canvas] restore OK\n");
+
+    if (!s_canvasFailureLogged) {
+      Serial.printf("[canvas] restore FAILED free_dma=%u largest_dma=%u largest_8bit=%u\\n",
+                    (unsigned)heap_caps_get_free_size(MALLOC_CAP_DMA),
+                    (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_DMA),
+                    (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
+      s_canvasFailureLogged = true;
+    }
   }
 }
 
 bool canvasAvailable() {
   return cv.getBuffer() != nullptr;
+}
+
+uint8_t canvasColorDepth() {
+  return canvasAvailable() ? s_canvasDepth : 0;
 }
 
 // APPS[] 按分组连续排列：drawMenu() 直接拿 GROUPS[] 里的 [first, first+count) 当一页画。
