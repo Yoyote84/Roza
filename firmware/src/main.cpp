@@ -1135,7 +1135,7 @@ void setup() {
   SH = M5.Display.height();
 
   const auto logLcdState = [](const char* stage) {
-    Serial.printf("[lcd] %s fixed=%d board=%d size=%dx%d brightness=%u\\n",
+    Serial.printf("[lcd] %s fixed=%d board=%d size=%dx%d brightness=%u\n",
                   stage,
                   (int)M5.Display.getFixedBoard(),
                   (int)M5.Display.getBoard(),
@@ -1163,7 +1163,7 @@ void setup() {
             && ((int)M5.Display.getBoard() == 24)
             && (SW == 240) && (SH == 135);
   }
-  Serial.printf("[lcd] result=%s expected=CardputerADV(24)/240x135\\n",
+  Serial.printf("[lcd] result=%s expected=CardputerADV(24)/240x135\n",
                 lcdReady ? "READY" : "FAILED");
   Serial.flush();
   bootMark(lcdReady ? "display-ready" : "display-failed");
@@ -1226,6 +1226,9 @@ void setup() {
     M5.Display.setTextColor(ROZA_PAPER, ROZA_BG);
     M5.Display.drawString("Diagnostic sur USB", SW / 2, SH / 2 + 8);
   }
+  // Le rétroéclairage est resté à 100 % pendant le test LCD et le splash.
+  // Rendre ensuite la luminosité préférée à l'utilisateur (ledInit peut la reprendre).
+  M5.Display.setBrightness(brightVal());
   ramMark("bootAnim");
   bootMark("boot-animation-done");
   // 先回放上一轮的面包屑：如果上次是卡死后手动复位的，轨迹还在 RTC 里，这是唯一
