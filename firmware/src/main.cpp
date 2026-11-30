@@ -1143,47 +1143,25 @@ void setup() {
   ramMark("boot");
 
   auto cfg = M5.config();
-  // Préinitialiser le LCD seul avant le reste de M5Unified. Ainsi, un blocage
-  // ultérieur sur I2C/audio ne laisse plus l'écran noir sans diagnostic visible.
+  // M5Unified exige M5.begin() AVANT toute initialisation directe de M5.Display
+  // pour que BOARD_ID=24 (Cardputer ADV) fixe correctement l'identité.
   cfg.fallback_board = m5::board_t::board_M5CardputerADV;
-  m5gfx::detect_config_t lcdDetect{};
-  lcdDetect.fixed_board = m5::board_t::board_M5CardputerADV;
-  M5.Display.setDetectConfig(lcdDetect);
-  rozaBootLedStage(2, 48, 32, 0);  // 2 orange : juste avant le pilote LCD
-  bootMark("lcd-preinit-begin");
-  const bool lcdPreinitOk = M5.Display.init();
-  if (lcdPreinitOk) {
-    M5.Display.setRotation(0);      // M5GFX 0.3.0 : rotation 0 = paysage ADV
-    M5.Display.setBrightness(255);
-    SW = M5.Display.width();
-    SH = M5.Display.height();
-    M5.Display.fillScreen(ROZA_BG);
-    M5.Display.setFont(&fonts::Font0);
-    M5.Display.setTextSize(1);
-    M5.Display.setTextDatum(middle_center);
-    M5.Display.setTextColor(ROZA_PAPER, ROZA_BG);
-    M5.Display.drawString("ROZA LCD PRE-INIT OK", SW / 2, SH / 2);
-    M5.Display.display();
-  }
-  cfg.clear_display = !lcdPreinitOk;  // ne pas effacer l'écran si le pré-init a réussi
-  rozaBootLedStage(lcdPreinitOk ? 3 : 1,
-                   lcdPreinitOk ? 0 : 48,
-                   lcdPreinitOk ? 48 : 0,
-                   lcdPreinitOk ? 0 : 48); // 3 vert = pilote LCD initialisé
-  bootMark(lcdPreinitOk ? "lcd-preinit-ok" : "lcd-preinit-failed");
-
+  cfg.clear_display = true;
+  rozaBootLedStage(2, 48, 32, 0);  // 2 orange : avant M5Unified
   bootMark("m5-begin-call");
   M5.begin(cfg);
   rozaBootLedStage(4, 0, 0, 48);    // 4 bleu : M5.begin() est revenu
   bootMark("m5-begin-done");
+
+  // Le panneau est initialisé via M5.begin() et BOARD_ID fixe.
   M5.Display.setRotation(0);
-  brightInit();                           // Restaurer la préférence, mais tester d'abord le rétroéclairage à fond.
+  brightInit();
   M5.Display.setBrightness(255);
   SW = M5.Display.width();
   SH = M5.Display.height();
 
   const auto logLcdState = [](const char* stage) {
-    Serial.printf("[lcd] %s fixed=%d board=%d displays=%u size=%dx%d brightness=%u\n",
+    Serial.printf("[lcd] %s fixed=%d board=%d displays=%u size=%dx%d brightness=%u\\n",
                   stage,
                   (int)M5.Display.getFixedBoard(),
                   (int)M5.Display.getBoard(),
@@ -1194,30 +1172,11 @@ void setup() {
   };
   logLcdState("after-m5-begin");
 
-  // M5Unified::begin() ne renvoie pas le bool de Display.init() ; il ajoute
-  // M5.Display à sa liste uniquement si l'initialisation du panneau réussit.
   bool lcdReady = (M5.getDisplayCount() > 0)
                && ((int)M5.Display.getFixedBoard() == 24)
                && ((int)M5.Display.getBoard() == 24)
                && (SW == 240) && (SH == 135);
-  if (!lcdReady && M5.getDisplayCount() == 0
-                && M5.Display.getBoard() == m5::board_t::board_unknown) {
-    // Une détection qui n'a adopté aucun panneau peut être relancée sans réutiliser
-    // un objet panneau déjà déclaré initialisé.
-    Serial.println("[lcd] aucun panneau adopté; nouvelle tentative Display.init()");
-    const bool retryOk = M5.Display.init();
-    if (retryOk) M5.addDisplay(M5.Display);
-    M5.Display.setRotation(0);
-    M5.Display.setBrightness(255);
-    SW = M5.Display.width();
-    SH = M5.Display.height();
-    logLcdState(retryOk ? "retry-ok" : "retry-failed");
-    lcdReady = retryOk && (M5.getDisplayCount() > 0)
-            && ((int)M5.Display.getFixedBoard() == 24)
-            && ((int)M5.Display.getBoard() == 24)
-            && (SW == 240) && (SH == 135);
-  }
-  Serial.printf("[lcd] result=%s expected=CardputerADV(24)/240x135\n",
+  Serial.printf("[lcd] result=%s expected=CardputerADV(24)/240x135\\n",
                 lcdReady ? "READY" : "FAILED");
   Serial.flush();
   bootMark(lcdReady ? "display-ready" : "display-failed");
