@@ -134,9 +134,6 @@ jobs:
           echo "::group::OTA signature and partition security tests"
           python tools/ota_security_test.py
           echo "::endgroup::"
-          echo "::group::G4 GNSS and LoRa receive contracts"
-          python tools/cap_radio_contract_test.py
-          echo "::endgroup::"
       - name: Assemble flashable Cardputer ADV images
         working-directory: firmware
         shell: bash

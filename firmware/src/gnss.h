@@ -6,7 +6,7 @@
 #include "globals.h"
 
 extern bool gnssIoOk;             // L'extension I2C du Cap répond et la voie RF est pilotable
-extern bool capLoraRfSwitchOn;    // État de commande du commutateur RF SX1262 (P0)
+extern bool capLoraRfSwitchOn;    // État confirmé du commutateur RF SX1262 (P0)
 bool capEnableLoraRfSwitch();     // Active uniquement P0=HIGH ; aucune commande de coupure
 
 bool gnssCapConnected();     // 节流探测 Cap 扩展模块 (0x43) 是否在位（支持热插拔）

@@ -41,7 +41,7 @@ class CapRadioContracts(unittest.TestCase):
 
     def test_lora_driver_keeps_rf_switch_enabled_for_receive(self):
         lora = read_source("lora.cpp")
-        self.assertIn("(void)capEnableLoraRfSwitch()", lora)
+        self.assertIn("if (!capEnableLoraRfSwitch())", lora)
         self.assertNotIn("bitOn(LORA_IOEXP_ADDR, 0x05", lora)
         self.assertNotIn("bitOff(LORA_IOEXP_ADDR, 0x05", lora)
         self.assertIn("radio.startReceive()", lora)
