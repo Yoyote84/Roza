@@ -130,6 +130,7 @@ void bootSelfTest();
 void canvasRelease();
 void canvasRestore();
 bool canvasAvailable();
+uint8_t canvasColorDepth();  // 16 = RGB565 normal, 8 = RGB332 low-memory fallback
 
 // 在一个作用域内把全屏画布（64.8KB）让给临时的大块分配（典型：TLS 握手要两块 ~16.7KB 缓冲），
 // 出作用域自动要回来。**必须声明在那些临时对象之前**：C++ 逆序析构，保证它们先释放、画布后恢复。
