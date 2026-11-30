@@ -309,11 +309,11 @@ static uint32_t sniffPktCount = 0;
 static volatile bool rxFlag = false;
 static void IRAM_ATTR onDio1() { rxFlag = true; }
 
-// 打开 Cap 的 RF 天线开关（IO 扩展 P0=输出、驱动使能、拉高）——复用 GNSS 那套 I2C 序列
+// Le contrôle P0 est centralisé dans le pilote Cap/GNSS : P0=HIGH active SX_ANT_SW.
 static void loraRfSwitchOn() {
-  M5.In_I2C.bitOn(LORA_IOEXP_ADDR, 0x03, 0x01, 100000);   // P0 方向=输出
-  M5.In_I2C.bitOff(LORA_IOEXP_ADDR, 0x07, 0x01, 100000);  // 清 Hi-Z=驱动使能
-  M5.In_I2C.bitOn(LORA_IOEXP_ADDR, 0x05, 0x01, 100000);   // 输出=1
+  if (!capEnableLoraRfSwitch()) {
+    Serial.println("[lora] commutateur RF du Cap indisponible");
+  }
 }
 
 // 把电台配置成 activeModem 并开始接收（频率用 curFreq）
