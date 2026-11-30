@@ -92,6 +92,9 @@ jobs:
           python tools/vhs_theme_contract_test.py
           echo "::endgroup::"
 
+      - name: Vérifier la restauration mémoire du rendu
+        run: python tools/canvas_recovery_test.py
+
       - name: Vérifier la génération des binaires
         run: |
           BUILD_DIR=".pio/build/cardputer-adv"
