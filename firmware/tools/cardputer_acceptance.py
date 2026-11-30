@@ -200,7 +200,7 @@ def run_selftest() -> None:
         image = Path(tmp) / "probe.png"
         write_png(image, [[(255, 0, 0), (0, 255, 0)]], 2, 1, scale=1)
         data = image.read_bytes()
-        assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and b"IEND" in data
+        assert data.startswith(bytes((137, 80, 78, 71, 13, 10, 26, 10))) and b"IEND" in data
     print("cardputer_acceptance self-test: 6 checks passed")
 
 
