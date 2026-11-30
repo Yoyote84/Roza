@@ -29,7 +29,7 @@ SAFE_SEQUENCE = (
 )
 FORBIDDEN_MARKERS = (
     "WIFI", "BLE", "LORA", "RID", "BATTLOG", "FORMAT", "ERASE",
-    "REBOOT", "OTA", "UPDATE", "IR", "WARD RIVE",
+    "REBOOT", "OTA", "UPDATE", "IR", "WARDRIVE",
 )
 
 
@@ -221,7 +221,6 @@ def main() -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     evidence = {
         "target": "M5Stack Cardputer ADV / ESP32-S3FN8 / 8 MB / no PSRAM",
-        "commit_expected": "48c5b5768c36ddc2c74ff92f6453a2a76f3a5c81",
         "port": port,
         "started_utc": datetime.now(timezone.utc).isoformat(),
         "safety": {
@@ -270,20 +269,21 @@ def main() -> int:
         evidence["observations"]["ramlog_lines"] = len(run("RAMLOG", 1.2))
         battery = run("BATT 32", 4.0)
         evidence["observations"]["battery_diagnostic_lines"] = len(battery)
-        gps = run("GPS", 0.8)
-        evidence["observations"]["gps_diagnostic_lines"] = len(gps)
-        nmea = run("NMEA 5", 5.5)
-        evidence["observations"]["nmea_sentences"] = sum(
-            1 for line in nmea if line.startswith("$")
-        )
-
         if not args.skip_gnss:
+            gps = run("GPS", 0.8)
+            evidence["observations"]["gps_diagnostic_lines"] = len(gps)
+            nmea = run("NMEA 5", 5.5)
+            evidence["observations"]["nmea_sentences"] = sum(
+                1 for line in nmea if line.startswith("$")
+            )
             gnss = run("GNSS ON 1", 4.0)
             evidence["observations"]["gnss_stream_lines"] = sum(
                 1 for line in gnss if line.startswith("GNSS ")
             )
             run("GNSS OFF", 0.5)
         else:
+            evidence["observations"]["gps_diagnostic_lines"] = "skipped"
+            evidence["observations"]["nmea_sentences"] = "skipped"
             evidence["observations"]["gnss_stream_lines"] = "skipped"
 
         if not args.skip_imu:
