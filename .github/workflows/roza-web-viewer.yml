@@ -208,20 +208,29 @@ jobs:
           cp "$GITHUB_WORKSPACE/firmware/tools/migrate_to_ota.sh" "$PACKAGE/migrate_to_ota.sh"
           chmod +x "$PACKAGE/migrate_to_ota.sh"
 
-          # Signing key is scoped to this step and never uploaded as an artifact.
-          if [[ -n "$ROZA_OTA_SIGNING_KEY_PEM" ]]; then
-            printf '%s\n' "$ROZA_OTA_SIGNING_KEY_PEM" > "$RUNNER_TEMP/roza-ota-signing-key.pem"
-            cp "$BUILD/firmware.bin" "$PACKAGE/ROZA-OTA.bin"
-            python "$GITHUB_WORKSPACE/firmware/tools/create_ota_manifest.py" \
-              --firmware "$PACKAGE/ROZA-OTA.bin" \
-              --private-key "$RUNNER_TEMP/roza-ota-signing-key.pem" \
-              --output "$PACKAGE/ota-manifest.json" \
-              --build-number "$GITHUB_RUN_NUMBER" \
-              --commit "$GITHUB_SHA"
-            rm -f "$RUNNER_TEMP/roza-ota-signing-key.pem"
-          else
-            echo "::warning::ROZA_OTA_SIGNING_KEY_PEM absent: no unsigned OTA will be published."
+          # The OTA manifest is mandatory: never ship a green build without a signed OTA.
+          if [[ -z "${ROZA_OTA_SIGNING_KEY_PEM:-}" ]]; then
+            echo "::error::ROZA_OTA_SIGNING_KEY_PEM is missing. Add it as a repository Actions secret."
+            exit 1
           fi
+
+          # Keep the private key readable only by this runner user and remove it on every exit path.
+          umask 077
+          SIGNING_KEY_FILE="$RUNNER_TEMP/roza-ota-signing-key.pem"
+          trap 'rm -f "$SIGNING_KEY_FILE"' EXIT
+          printf '%s\n' "$ROZA_OTA_SIGNING_KEY_PEM" > "$SIGNING_KEY_FILE"
+
+          cp "$BUILD/firmware.bin" "$PACKAGE/ROZA-OTA.bin"
+          python "$GITHUB_WORKSPACE/firmware/tools/create_ota_manifest.py" \
+            --firmware "$PACKAGE/ROZA-OTA.bin" \
+            --private-key "$SIGNING_KEY_FILE" \
+            --output "$PACKAGE/ota-manifest.json" \
+            --build-number "$GITHUB_RUN_NUMBER" \
+            --commit "$GITHUB_SHA"
+          test -s "$PACKAGE/ota-manifest.json" || {
+            echo "::error::The signed OTA manifest was not generated."
+            exit 1
+          }
 
           export FIRMWARE_BYTES APP_PARTITION_BYTES FLASH_BYTES RAM_LINE FLASH_LINE
           python - <<'PY'

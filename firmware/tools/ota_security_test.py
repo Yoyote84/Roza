@@ -209,5 +209,20 @@ class OtaSecurityTests(unittest.TestCase):
         self.assertIn('--build-number "$GITHUB_RUN_NUMBER"', workflow)
         self.assertIn('--commit "$GITHUB_SHA"', workflow)
 
+    def test_release_workflow_requires_a_signed_ota_manifest(self):
+        workflow = (ROOT.parent / ".github" / "workflows" / "roza-web-viewer.yml").read_text(encoding="utf-8")
+        self.assertIn('ROZA_OTA_SIGNING_KEY_PEM: ${{ secrets.ROZA_OTA_SIGNING_KEY_PEM }}', workflow)
+        assemble = workflow.split("      - name: Assemble flashable Cardputer ADV images", 1)[1].split(
+            "      - name: Upload flashable firmware package", 1
+        )[0]
+        self.assertIn('if [[ -z "${ROZA_OTA_SIGNING_KEY_PEM:-}" ]]; then', assemble)
+        self.assertIn("exit 1", assemble)
+        self.assertIn('trap \'rm -f "$SIGNING_KEY_FILE"\' EXIT', assemble)
+        self.assertIn('create_ota_manifest.py', assemble)
+        self.assertIn('--private-key "$SIGNING_KEY_FILE"', assemble)
+        self.assertIn('test -s "$PACKAGE/ota-manifest.json"', assemble)
+        self.assertNotIn("no unsigned OTA will be published", assemble)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
