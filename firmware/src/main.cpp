@@ -1204,6 +1204,14 @@ void setup() {
 
   ramMark("M5.begin");
 
+  // Le premier HTTPS initialise des ressources matérielles mbedTLS/GDMA et des verrous
+  // qui restent alloués jusqu'au redémarrage. Les créer avant le premier CanvasLease
+  // évite qu'ils occupent le trou mémoire libéré par le framebuffer de 64,8 Ko.
+  // Le Wi-Fi est encore éteint ici : ce préchauffage ne déclenche aucune connexion réseau.
+  bootMark("tls-crypto-warmup-begin");
+  tlsCryptoWarmup();
+  bootMark("tls-crypto-warmup-done");
+
   // 画布+配色先建好，放在联网之前——先播开机动画，别被 WiFi 连接(可能阻塞十几秒)卡在黑屏
   bootMark("canvas-alloc-begin");
   canvasRestore();          // 画布缓冲的申请方式有讲究（TLSF 档位），统一走 globals.cpp
