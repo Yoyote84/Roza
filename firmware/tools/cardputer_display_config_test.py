@@ -46,6 +46,16 @@ class CardputerDisplayConfigTest(unittest.TestCase):
         self.assertIn("if (retryOk) M5.addDisplay(M5.Display);", main)
         self.assertIn('lcdReady ? "READY" : "FAILED"', main)
         self.assertIn('bootMark(lcdReady ? "display-ready" : "display-failed")', main)
+        self.assertIn("M5.Display.setBrightness(255);", main)
+
+    def test_boot_animation_does_not_restore_dim_nvs_brightness_too_early(self):
+        ui = (ROOT / "src" / "ui_common.cpp").read_text(encoding="utf-8")
+        boot = ui.split("void bootAnim()", 1)[1]
+        self.assertNotIn(
+            "M5.Display.setBrightness(brightVal());\\n  if (!canvasAvailable())",
+            boot,
+        )
+        self.assertIn("M5.Display.setBrightness(brightVal());\\n}", boot)
 
     def test_fixed_board_macro_matches_the_pinned_library_generation(self):
         config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
