@@ -115,6 +115,10 @@ jobs:
             fi
           done
 
+      - name: Vérifier l’utilisation exclusive de RMT5 (FastLED + infrarouge)
+        working-directory: firmware
+        run: python tools/rmt_driver_config_test.py
+
       - name: Verify fixed Cardputer ADV display identity
         working-directory: firmware
         run: python tools/cardputer_display_config_test.py
