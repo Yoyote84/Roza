@@ -41,7 +41,9 @@ class CardputerDisplayConfigTest(unittest.TestCase):
         self.assertIn("cfg.fallback_board = m5::board_t::board_M5CardputerADV;", main)
         self.assertIn("M5.Display.getFixedBoard()", main)
         self.assertIn("M5.Display.getBoard()", main)
+        self.assertIn("M5.getDisplayCount()", main)
         self.assertIn("const bool retryOk = M5.Display.init();", main)
+        self.assertIn("if (retryOk) M5.addDisplay(M5.Display);", main)
         self.assertIn('lcdReady ? "READY" : "FAILED"', main)
         self.assertIn('bootMark(lcdReady ? "display-ready" : "display-failed")', main)
 
