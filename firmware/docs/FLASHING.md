@@ -60,4 +60,12 @@ Une OTA signée n'est publiée qu'après configuration du secret Actions ROZA_OT
 
 ## 5. Essais matériels — étape 5/5
 
-Tester l'écran, le clavier, le son, le démarrage avec et sans SD, la conservation NVS/SD, GNSS, IMU, SX1262, une mise à jour A/B et un rollback provoqué volontairement sur un appareil de test. La CI ne remplace pas ces essais.
+La procédure complète et la fiche de résultats sont dans [HARDWARE_VALIDATION_STEP5.md](HARDWARE_VALIDATION_STEP5.md).
+
+Pour collecter les diagnostics sans écrire sur la SD ni activer les radios :
+```sh
+python -m pip install pyserial
+python tools/cardputer_acceptance.py --out roza-hardware-evidence
+```
+
+Le collecteur produit deux captures PNG, un journal série avec IP/SSID masqués et un résumé JSON. Il vérifie le protocole PC MODE, les compteurs mémoire, la batterie, le GNSS/NMEA, l'IMU et la lecture du répertoire SD. Il n'effectue ni flash, ni OTA, ni émission radio. La collecte physique reste obligatoire ; la CI ne remplace pas ces essais.
