@@ -21,6 +21,19 @@ class AppModernizationContracts(unittest.TestCase):
         self.assertEqual(len(entries), 40)
         self.assertIn("static_assert(APP_COUNT == 40", text)
 
+    def test_tls_crypto_warmup_runs_before_canvas_allocation(self):
+        main = source("main.cpp")
+        setup = main.split("void setup()", 1)[1]
+        wifi_off = setup.index("WiFi.mode(WIFI_OFF);")
+        warmup = setup.index("tlsCryptoWarmup();")
+        canvas = setup.index("canvasRestore();")
+        wifi_start = setup.index("bootWifiStart();")
+        self.assertLess(wifi_off, warmup)
+        self.assertLess(warmup, canvas)
+        self.assertLess(canvas, wifi_start)
+        self.assertEqual(len(re.findall(r"^\\s*tlsCryptoWarmup\\(\\);\\s*$", setup, re.MULTILINE)), 1)
+        self.assertIn("void tlsCryptoWarmup()", source("tls_ca.cpp"))
+
     def test_http_transport_can_select_http11_and_bound_bodies(self):
         text = source("http_json.h")
         self.assertIn("bool http10;", text)
