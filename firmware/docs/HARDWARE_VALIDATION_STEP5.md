@@ -13,6 +13,14 @@ Le build ROZA cible exclusivement le M5Stack Cardputer ADV. Avec M5Unified/M5GFX
 
 Le journal USB à 115200 bauds doit maintenant contenir `[lcd] after-m5-begin ...`, puis `[lcd] result=READY` ou `FAILED`. Cette vérification runtime est distincte de la compilation CI ; un build vert ne prouve toujours pas que l'écran physique fonctionne.
 
+## Diagnostic complémentaire : démarrage sans moniteur USB
+
+Le firmware utilise l'USB natif CDC/JTAG de l'ESP32-S3. Les traces série de démarrage ne doivent pas empêcher l'exécution lorsque l'hôte USB n'ouvre pas le moniteur ou ne lit plus les données. `main.cpp` configure désormais `Serial.setTxTimeoutMs(0)` avant les premiers marqueurs de démarrage : les écritures sont non bloquantes et peuvent être perdues, mais elles ne doivent pas retarder l'initialisation LCD.
+
+Le mode de lecture Flash du build est également fixé explicitement à `dio`. Le paquet CI est vérifié sur l'en-tête ESP image : le troisième octet des images bootloader et application doit être `0x02` (DIO). Cela verrouille un paramètre de démarrage qui ne doit pas revenir à QIO.
+
+Ces protections logicielles ne prouvent pas à elles seules que le panneau physique est fonctionnel. Pour distinguer un blocage de démarrage d'un défaut LCD, il faut encore le rapport série réel ou un signal matériel de diagnostic.
+
 ## 1. Préparer l'installation sans perdre les données
 
 1. Vérifier que le paquet téléchargé correspond au commit attendu en lisant `BUILD_MANIFEST.json`. Vérifier les fichiers avec `sha256sum -c SHA256SUMS.txt`.
