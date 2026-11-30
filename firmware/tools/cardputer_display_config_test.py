@@ -56,6 +56,16 @@ class CardputerDisplayConfigTest(unittest.TestCase):
             boot.index("M5.Display.setBrightness(brightVal());"),
         )
 
+    def test_first_lcd_frame_precedes_wifi_shutdown(self):
+        main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
+        first_frame = main.index('M5.Display.drawString("ROZA - DEMARRAGE"')
+        wifi_shutdown = main.index('bootMark("wifi-shutdown-begin")')
+        self.assertLess(
+            first_frame,
+            wifi_shutdown,
+            "The LCD must show its first frame before Wi-Fi shutdown can block",
+        )
+
     def test_fixed_board_macro_matches_the_pinned_library_generation(self):
         config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
         self.assertRegex(config, r"m5stack/M5Unified@0\.3\.0")
