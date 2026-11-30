@@ -1,132 +1,212 @@
 #include "ir_tx.h"
 #include <Arduino.h>
-#include "driver/rmt.h"
+#include <climits>
+#include <cstdio>
+#include <cstring>
+#include "driver/rmt_tx.h"
+#include "driver/rmt_encoder.h"
+#include "esp_err.h"
 
-// 红外发射管在 GPIO44，**只发不收**（HARDWARE.md 确认过；3/4/5/6/13/15 是 Cap LoRa/GPS 占的脚，
-// 不是红外）。所以这块板子学不了别人的遥控器，码只能从码表来。
-static const gpio_num_t IR_TX_PIN = GPIO_NUM_44;
-static const rmt_channel_t IR_CH  = RMT_CHANNEL_3;
+// IR transmitter on GPIO44. ESP-IDF 5 RMT driver only (driver_ng).
+// Do not include driver/rmt.h or call the legacy rmt_driver_* API here.
+static constexpr gpio_num_t IR_TX_PIN = GPIO_NUM_44;
+static constexpr uint32_t IR_TICK_HZ = 1000000UL;  // 1 RMT tick = 1 microsecond
+static constexpr size_t IR_RMT_SYMBOLS = 64;       // ESP32-S3 minimum hardware block
 
-// clk_div=80：APB 80MHz / 80 = 1MHz，于是 **1 个 tick 正好 1µs**，dur[] 里的微秒数
-// 可以原样填进去，不用换算。RMT 每段的 duration 是 15 位 = 最大 32767 tick，
-// 也就是 32.7ms —— 比任何一段红外脉冲都长得多（最长的 NEC 引导才 9ms）。
-// tools/irtest 第 8 组就是守这条上界的。
-static const uint8_t  IR_CLK_DIV = 80;
-static const uint32_t RMT_SRC_HZ = 80000000UL;
-
-static bool  installed = false;
-static char  lastErr[40] = "";
+static rmt_channel_handle_t irChannel = nullptr;
+static rmt_encoder_handle_t irEncoder = nullptr;
+static bool installed = false;
+static char lastErr[64] = "";
 static uint32_t curCarrier = 0;
 
-// 全局 TX 完成回调过滤包装器：
-// FastLED 在 ESP32 默认会注册全局 rmt_tx_end_callback (doneOnChannel)。
-// 而 IDF 的默认 ISR 在任何通道（包括 IR_CH 通道 3）完成时都会调用该回调。
-// FastLED 的 doneOnChannel 缺乏空指针判断，收到 IR_CH 会直接引发 LoadProhibited 崩溃重启！
-// 通过此 wrapper 拦截来自 IR_CH 的事件，其它通道原样转交给外部注册者。
-static rmt_tx_end_callback_t s_orig_tx_end = { nullptr, nullptr };
-
-static void IRAM_ATTR ir_tx_end_filter(rmt_channel_t channel, void *arg) {
-  if (channel == IR_CH) {
-    // 拦截 IR 发送完成中断，避免转发给 FastLED 等无空指针检查的回调
-    return;
-  }
-  if (s_orig_tx_end.function) {
-    s_orig_tx_end.function(channel, s_orig_tx_end.arg);
-  }
+static void setErr(const char* message) {
+  strncpy(lastErr, message ? message : "", sizeof(lastErr) - 1);
+  lastErr[sizeof(lastErr) - 1] = '\0';
 }
 
-static void setErr(const char* m) {
-  strncpy(lastErr, m ? m : "", sizeof(lastErr) - 1);
-  lastErr[sizeof(lastErr) - 1] = 0;
+static void setEspErr(const char* operation, esp_err_t err) {
+  snprintf(lastErr, sizeof(lastErr), "%s: %s (%d)",
+           operation, esp_err_to_name(err), (int)err);
 }
 
-bool irTxReady() { return installed; }
+// Release only resources allocated by the new RMT driver. The channel number is
+// deliberately dynamic: FastLED and Arduino may already own other RMT channels.
+static void releaseRmtResources() {
+  if (irChannel) {
+    // All current sends are synchronous, but flush defensively before deletion.
+    (void)rmt_tx_wait_all_done(irChannel, 1000);
+    (void)rmt_disable(irChannel);
+  }
+  if (irEncoder) {
+    (void)rmt_del_encoder(irEncoder);
+    irEncoder = nullptr;
+  }
+  if (irChannel) {
+    (void)rmt_del_channel(irChannel);
+    irChannel = nullptr;
+  }
+  installed = false;
+  curCarrier = 0;
+}
+
+static bool applyCarrier(uint32_t hz) {
+  if (!irChannel || hz == 0) {
+    setErr("invalid RMT carrier");
+    return false;
+  }
+  if (hz == curCarrier) return true;
+
+  rmt_carrier_config_t carrier = {};
+  carrier.frequency_hz = hz;
+  carrier.duty_cycle = 0.33f;
+  carrier.flags.polarity_active_low = false;  // Carrier is active during mark (logic high).
+  carrier.flags.always_on = false;
+
+  const esp_err_t err = rmt_apply_carrier(irChannel, &carrier);
+  if (err != ESP_OK) {
+    setEspErr("rmt_apply_carrier", err);
+    return false;
+  }
+  curCarrier = hz;
+  return true;
+}
+
+bool irTxReady() { return installed && irChannel && irEncoder; }
 const char* irTxError() { return lastErr; }
 
 bool irTxBegin() {
-  if (installed) return true;
+  if (irTxReady()) return true;
   setErr("");
+  releaseRmtResources();
 
-  rmt_config_t c = RMT_DEFAULT_CONFIG_TX(IR_TX_PIN, IR_CH);
-  c.clk_div        = IR_CLK_DIV;
-  // ESP32-S3 每个 TX 通道分配 48 words (1 block)，4 个通道共 4 个 block (0~3)。
-  // 通道 3 只能使用 1 个 block（Block 3）。写 2 会导致 block 越界。
-  c.mem_block_num  = 1;
-  c.tx_config.loop_en             = false;
-  c.tx_config.carrier_en          = true;
-  c.tx_config.carrier_freq_hz     = 38000;
-  c.tx_config.carrier_duty_percent = 33; // 33% 比 50% 省电，接收头一样认
-  c.tx_config.carrier_level       = RMT_CARRIER_LEVEL_HIGH;
-  c.tx_config.idle_output_en      = true;
-  c.tx_config.idle_level          = RMT_IDLE_LEVEL_LOW;   // 不发的时候把管子关掉
+  rmt_tx_channel_config_t channelConfig = {};
+  channelConfig.clk_src = RMT_CLK_SRC_DEFAULT;
+  channelConfig.gpio_num = IR_TX_PIN;
+  channelConfig.mem_block_symbols = IR_RMT_SYMBOLS;
+  channelConfig.resolution_hz = IR_TICK_HZ;
+  channelConfig.trans_queue_depth = 1;
+  channelConfig.flags.invert_out = false;
+  channelConfig.flags.with_dma = false;
+  channelConfig.flags.init_level = 0;
 
-  if (rmt_config(&c) != ESP_OK)                    { setErr("rmt_config failed"); return false; }
-  if (rmt_driver_install(IR_CH, 0, 0) != ESP_OK)   { setErr("rmt_driver_install failed"); return false; }
-  installed  = true;
+  esp_err_t err = rmt_new_tx_channel(&channelConfig, &irChannel);
+  if (err != ESP_OK) {
+    setEspErr("rmt_new_tx_channel", err);
+    releaseRmtResources();
+    return false;
+  }
+
+  rmt_copy_encoder_config_t encoderConfig = {};
+  err = rmt_new_copy_encoder(&encoderConfig, &irEncoder);
+  if (err != ESP_OK) {
+    setEspErr("rmt_new_copy_encoder", err);
+    releaseRmtResources();
+    return false;
+  }
+
+  // Set a safe default carrier before enabling the channel. The frequency is
+  // changed per protocol later with rmt_apply_carrier(), while the channel is idle.
+  rmt_carrier_config_t carrier = {};
+  carrier.frequency_hz = 38000;
+  carrier.duty_cycle = 0.33f;
+  carrier.flags.polarity_active_low = false;
+  carrier.flags.always_on = false;
+  err = rmt_apply_carrier(irChannel, &carrier);
+  if (err != ESP_OK) {
+    setEspErr("rmt_apply_carrier", err);
+    releaseRmtResources();
+    return false;
+  }
+
+  err = rmt_enable(irChannel);
+  if (err != ESP_OK) {
+    setEspErr("rmt_enable", err);
+    releaseRmtResources();
+    return false;
+  }
+
+  installed = true;
   curCarrier = 38000;
   return true;
 }
 
 void irTxEnd() {
-  if (!installed) return;
-  rmt_driver_uninstall(IR_CH);
-  installed = false;
-  curCarrier = 0;
+  releaseRmtResources();
 }
 
-// 换载波频率。⚠️ high/low 的单位是**分频前的源时钟**（80MHz），不是 clk_div 之后的 1MHz——
-// IDF 的 rmt_config() 内部就是这么算的。按 1MHz 去算的话 38kHz 只有 26 个 tick 的分辨率，
-// 载波会偏出接收头的通带。80MHz 下是 2105 个 tick，绰绰有余。
-static void setCarrier(uint32_t hz) {
-  if (hz == curCarrier || hz == 0) return;
-  uint32_t div = RMT_SRC_HZ / hz;
-  uint16_t hi  = (uint16_t)(div / 3);          // 33%
-  uint16_t lo  = (uint16_t)(div - hi);
-  if (rmt_set_tx_carrier(IR_CH, true, hi, lo, RMT_CARRIER_LEVEL_HIGH) == ESP_OK) curCarrier = hz;
-}
-
-bool irTxSend(const IrSignal& s) {
-  if (!installed) { setErr("rmt not installed"); return false; }
-  if (s.n == 0)   { setErr("empty signal"); return false; }
-  setCarrier(s.carrierHz);
-
-  // 在发射前挂上安全过滤 wrapper，截断来自 IR_CH 的中断触发，保护 FastLED
-  rmt_tx_end_callback_t prev = rmt_register_tx_end_callback(ir_tx_end_filter, nullptr);
-  if (prev.function != ir_tx_end_filter) {
-    s_orig_tx_end = prev;
+// Durations in IrSignal are microseconds. The channel is configured for 1 MHz,
+// so the values can be copied directly to the 15-bit duration fields.
+bool irTxSend(const IrSignal& signal) {
+  if (!irTxReady()) {
+    setErr("RMT channel not installed");
+    return false;
+  }
+  if (signal.n == 0 || signal.n > IR_MAX_DUR) {
+    setErr("invalid IR signal length");
+    return false;
   }
 
-  // 一个 rmt_item32_t 装两段（level0/duration0 + level1/duration1）。dur[] 是
-  // mark/space 交替的，所以偶数下标一律 level=1（有载波）、奇数一律 level=0。
-  // 段数是奇数时最后一项的后半段填 0 —— RMT 把 duration=0 当作"到此为止"。
-  static rmt_item32_t items[IR_MAX_DUR / 2 + 1];
-  int ni = 0;
-  for (int i = 0; i < s.n; i += 2) {
-    items[ni].level0    = 1;
-    items[ni].duration0 = s.dur[i];
-    items[ni].level1    = 0;
-    items[ni].duration1 = (i + 1 < s.n) ? s.dur[i + 1] : 0;
-    ni++;
-  }
+  const uint32_t carrierHz = signal.carrierHz ? signal.carrierHz : 38000U;
+  if (!applyCarrier(carrierHz)) return false;
 
-  uint8_t reps = s.repeats ? s.repeats : 1;
-  bool ok = true;
-  for (uint8_t r = 0; r < reps; r++) {
-    // 第三个参数 true = 等发完再返回。整帧最长几十毫秒，比这个项目里随便一次
-    // HTTP 请求都短得多，阻塞主循环这一下可以接受。
-    if (rmt_write_items(IR_CH, items, ni, true) != ESP_OK) {
-      setErr("rmt_write_items failed");
-      ok = false;
-      break;
+  static rmt_symbol_word_t symbols[(IR_MAX_DUR + 1) / 2];
+  const size_t symbolCount = (signal.n + 1U) / 2U;
+
+  for (size_t i = 0; i < signal.n; ++i) {
+    if (signal.dur[i] == 0 || signal.dur[i] > 32767U) {
+      setErr("IR duration outside RMT 15-bit range");
+      return false;
     }
-    if (r + 1 < reps && s.gapMs) delay(s.gapMs);
   }
 
-  // 发送完成后恢复原有的 callback，互不影响
-  if (s_orig_tx_end.function && s_orig_tx_end.function != ir_tx_end_filter) {
-    rmt_register_tx_end_callback(s_orig_tx_end.function, s_orig_tx_end.arg);
+  for (size_t i = 0; i < symbolCount; ++i) {
+    const size_t durationIndex = i * 2U;
+    rmt_symbol_word_t& symbol = symbols[i];
+    symbol = {};
+    symbol.level0 = 1;  // Mark: carrier enabled.
+    symbol.duration0 = signal.dur[durationIndex];
+    symbol.level1 = 0;  // Space: carrier disabled.
+    symbol.duration1 = (durationIndex + 1U < signal.n)
+                         ? signal.dur[durationIndex + 1U]
+                         : 0U;
   }
 
-  if (ok) setErr("");
-  return ok;
+  rmt_transmit_config_t transmitConfig = {};
+  transmitConfig.loop_count = 0;
+  transmitConfig.flags.eot_level = 0;  // Keep the IR LED off between frames.
+
+  uint64_t frameUs = 0;
+  for (size_t i = 0; i < signal.n; ++i) frameUs += signal.dur[i];
+  const uint64_t timeout64 = (frameUs + 999U) / 1000U + 1000U;
+  const int timeoutMs = timeout64 > (uint64_t)INT_MAX
+                          ? INT_MAX
+                          : (int)timeout64;
+
+  const uint8_t repeats = signal.repeats ? signal.repeats : 1;
+  for (uint8_t repeat = 0; repeat < repeats; ++repeat) {
+    // Explicit reset makes repeated copy-encoder transactions independent.
+    esp_err_t err = rmt_encoder_reset(irEncoder);
+    if (err != ESP_OK) {
+      setEspErr("rmt_encoder_reset", err);
+      return false;
+    }
+
+    err = rmt_transmit(irChannel, irEncoder, symbols,
+                       symbolCount * sizeof(symbols[0]), &transmitConfig);
+    if (err != ESP_OK) {
+      setEspErr("rmt_transmit", err);
+      return false;
+    }
+
+    err = rmt_tx_wait_all_done(irChannel, timeoutMs);
+    if (err != ESP_OK) {
+      setEspErr("rmt_tx_wait_all_done", err);
+      return false;
+    }
+
+    if (repeat + 1U < repeats && signal.gapMs) delay(signal.gapMs);
+  }
+
+  setErr("");
+  return true;
 }
