@@ -6,12 +6,13 @@
 #include "driver/rmt_tx.h"
 #include "driver/rmt_encoder.h"
 #include "esp_err.h"
+#include "soc/soc_caps.h"
 
 // IR transmitter on GPIO44. ESP-IDF 5 RMT driver only (driver_ng).
 // Do not include driver/rmt.h or call the legacy rmt_driver_* API here.
 static constexpr gpio_num_t IR_TX_PIN = GPIO_NUM_44;
 static constexpr uint32_t IR_TICK_HZ = 1000000UL;  // 1 RMT tick = 1 microsecond
-static constexpr size_t IR_RMT_SYMBOLS = 64;       // ESP32-S3 minimum hardware block
+static constexpr size_t IR_RMT_SYMBOLS = SOC_RMT_MEM_WORDS_PER_CHANNEL;  // 48 symbols: one ESP32-S3 block
 
 static rmt_channel_handle_t irChannel = nullptr;
 static rmt_encoder_handle_t irEncoder = nullptr;
