@@ -94,6 +94,10 @@ jobs:
             fi
           done
 
+      - name: Verify fixed Cardputer ADV display identity
+        working-directory: firmware
+        run: python tools/cardputer_display_config_test.py
+
       - name: Compile firmware Cardputer ADV
         working-directory: firmware
         shell: bash
