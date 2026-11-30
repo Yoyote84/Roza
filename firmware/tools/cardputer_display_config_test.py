@@ -66,6 +66,18 @@ class CardputerDisplayConfigTest(unittest.TestCase):
             "The LCD must show its first frame before Wi-Fi shutdown can block",
         )
 
+    def test_boot_serial_logging_is_non_blocking_without_a_usb_monitor(self):
+        main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
+        begin = main.index("Serial.begin(115200);")
+        tx_timeout = main.index("Serial.setTxTimeoutMs(0);", begin)
+        first_log = main.index('bootMark("setup-enter")', begin)
+        self.assertLess(begin, tx_timeout)
+        self.assertLess(tx_timeout, first_log)
+
+    def test_cardputer_adv_flash_mode_is_explicitly_dio(self):
+        config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
+        self.assertRegex(config, r"(?m)^board_build\\.flash_mode\\s*=\\s*dio\\s*$")
+
     def test_fixed_board_macro_matches_the_pinned_library_generation(self):
         config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
         self.assertRegex(config, r"m5stack/M5Unified@0\.3\.0")
