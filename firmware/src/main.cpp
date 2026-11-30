@@ -209,7 +209,7 @@ void render() {
   if (!canvasAvailable()) {
     if (debugOn) Serial.printf("[render] noCanvas screen=%d\n", (int)screen);
     if (!noCanvasNoticeShown) {
-      M5.Display.fillScreen(ROZA_BG)
+      M5.Display.fillScreen(ROZA_BG);
       M5.Display.setFont(&fonts::Font0);
       M5.Display.setTextSize(1);
       M5.Display.setTextDatum(middle_center);
@@ -1129,7 +1129,7 @@ void setup() {
   bootMark("display-ready");
 
   // Afficher immédiatement un état directement sur le LCD, sans dépendre de M5Canvas.
-  M5.Display.fillScreen(ROZA_BG)
+  M5.Display.fillScreen(ROZA_BG);
   M5.Display.setFont(&fonts::Font0);
   M5.Display.setTextSize(1);
   M5.Display.setTextDatum(middle_center);
@@ -1177,7 +1177,7 @@ void setup() {
     bootAnim();
   } else {
     // Ne jamais laisser un échec d'allocation graphique se transformer en écran noir.
-    M5.Display.fillScreen(ROZA_BG)
+    M5.Display.fillScreen(ROZA_BG);
     M5.Display.setFont(&fonts::Font0);
     M5.Display.setTextSize(1);
     M5.Display.setTextDatum(middle_center);
