@@ -59,7 +59,7 @@ void drawSettings() {
 
   char pageStr[32];
   snprintf(pageStr, sizeof(pageStr), "%u/%u", (unsigned)(page + 1), (unsigned)pageCount);
-  drawPageHeader("Parametres", pageStr, ROZA_OLIVE_LIGHT);
+  drawPageHeader("REGLAGES", pageStr, ROZA_CYAN);
 
   const int startY = 16, cardH = 24, gap = 2;
   const int cardX = 4, cardW = SW - 8;
@@ -173,10 +173,10 @@ void drawSettings() {
   drawPageDots(page, pageCount);
   cv.setTextDatum(bottom_left); cv.setTextSize(1);
   cv.setTextColor(ROZA_OLIVE, TFT_BLACK);
-  cv.drawString("; . naviguer", 6, SH - 2);
+  cv.drawString("; . NAVIGUER", 6, SH - 2);
 
   cv.setTextDatum(bottom_right);
-  cv.drawString("Entree : OK", SW - 6, SH - 2);
+  cv.drawString("ENTREE : OK", SW - 6, SH - 2);
 }
 
 // 通用：段式霓虹发光刻度计（亮度/音量共用）

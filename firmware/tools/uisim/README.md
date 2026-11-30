@@ -52,8 +52,8 @@ Currently renders these views (saved as matching PNG names under `out/`):
 | `settings_led_off` ~ `_music` | Settings LED mode: 6 operating modes fine-tuning and status pill indicators |
 | `settings_sub_bright` ~ `_format` | Settings secondary popups: brightness/volume sliders, sleep timeout, timezone list, battery status, SD format confirmation |
 | `ssh_cfg_1_password` ~ `_nowifi` | SSH config: host/port/user/password/SD private key scan, font size selection, connect button, and parameter popups |
-| `menu_0_tools` ~ `menu_6_more` | Main menu: 7 functional group carousel navigation with snapping selector animations |
-| `menu_theme_amber` | Main menu: Amber theme color scheme |
+| `boot_vhs` | РO3A VHS start screen: CRT scanlines, chromatic frame and segmented tracking bar |\n| `menu_0_tools` ~ `menu_6_more` | Main menu: 7 functional group carousel navigation with snapping selector animations |
+| `menu_theme_vhs_rose` | Main menu: VHS rose/magenta color grade |
 | `about_1_info` / `_2_usage` / `_3_ram` / `_ram_scrolled` / `_ram_empty` | About system: Hardware specs, memory and storage usage, 12-stage RAM Profile waterfall chart with scrolling |
 
 `data/` stores **real JMA payloads** (targetTc, specifications, and forecast samples).

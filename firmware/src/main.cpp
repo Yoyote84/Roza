@@ -44,6 +44,7 @@ SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "list_sel.h"
 #include "icons.h"
 #include "ui_common.h"
+#include "roza_theme.h"
 #include "clock.h"
 #include "sd_files.h"
 #include "reader.h"
@@ -208,7 +209,7 @@ void render() {
   if (!canvasAvailable()) {
     if (debugOn) Serial.printf("[render] noCanvas screen=%d\n", (int)screen);
     if (!noCanvasNoticeShown) {
-      M5.Display.fillScreen(TFT_BLACK);
+      M5.Display.fillScreen(ROZA_BG)
       M5.Display.setFont(&fonts::Font0);
       M5.Display.setTextSize(1);
       M5.Display.setTextDatum(middle_center);
@@ -513,7 +514,7 @@ static void handleKeyAction(char k) {
             uint8_t nextMode = (themeMode + 1) % 8;
             themeSet(nextMode);
             if (themeMode > 0) ACCENT = getGroupTheme(themeMode - 1).primary;
-            else ACCENT = 0x07FF;
+            else ACCENT = ROZA_CYAN;
             break;
           }
           // 打开 Debug 时顺手把停滞看门狗起上，不用等重启（关掉不停，见 bctrail.cpp）
@@ -1128,11 +1129,11 @@ void setup() {
   bootMark("display-ready");
 
   // Afficher immédiatement un état directement sur le LCD, sans dépendre de M5Canvas.
-  M5.Display.fillScreen(TFT_BLACK);
+  M5.Display.fillScreen(ROZA_BG)
   M5.Display.setFont(&fonts::Font0);
   M5.Display.setTextSize(1);
   M5.Display.setTextDatum(middle_center);
-  M5.Display.setTextColor(TFT_WHITE, TFT_BLACK);
+  M5.Display.setTextColor(ROZA_PAPER, ROZA_BG);
   M5.Display.drawString("ROZA - DEMARRAGE", SW / 2, SH / 2);
 
   ramMark("M5.begin");
@@ -1142,10 +1143,10 @@ void setup() {
   canvasRestore();          // 画布缓冲的申请方式有讲究（TLSF 档位），统一走 globals.cpp
   bootMark(canvasAvailable() ? "canvas-ready" : "canvas-failed");
   ramMark("canvas");        // 这一步就是那 64KB（240×135×2），全项目最大的单笔分配
-  ACCENT     = cv.color565(0, 230, 120);
-  CARD_BG    = cv.color565(10, 34, 22);
-  DIM_BORDER = cv.color565(30, 55, 44);
-  ICON_DIM   = cv.color565(0, 120, 66);   // 未选中图标/次级文字：暗一档的同色系绿，不是灰
+  ACCENT     = ROZA_CYAN;
+  CARD_BG    = ROZA_CARD;
+  DIM_BORDER = ROZA_LINE;
+  ICON_DIM   = ROZA_TEXT_DIM;
   themeMode  = loadUChar("sys", "theme", 0);
   if (themeMode > 0) ACCENT = getGroupTheme(themeMode - 1).primary;
   menuSnapSelection();                    // 高亮框落到开机默认那格，别从 (0,0) 飞进来
@@ -1176,13 +1177,13 @@ void setup() {
     bootAnim();
   } else {
     // Ne jamais laisser un échec d'allocation graphique se transformer en écran noir.
-    M5.Display.fillScreen(TFT_BLACK);
+    M5.Display.fillScreen(ROZA_BG)
     M5.Display.setFont(&fonts::Font0);
     M5.Display.setTextSize(1);
     M5.Display.setTextDatum(middle_center);
-    M5.Display.setTextColor(TFT_RED, TFT_BLACK);
+    M5.Display.setTextColor(ROZA_ALERT, ROZA_BG);
     M5.Display.drawString("ERREUR: MEMOIRE ECRAN", SW / 2, SH / 2 - 8);
-    M5.Display.setTextColor(TFT_WHITE, TFT_BLACK);
+    M5.Display.setTextColor(ROZA_PAPER, ROZA_BG);
     M5.Display.drawString("Diagnostic sur USB", SW / 2, SH / 2 + 8);
   }
   ramMark("bootAnim");

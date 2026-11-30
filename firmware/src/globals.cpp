@@ -291,8 +291,13 @@ void bootSoundSet(bool on) {
 uint8_t themeMode = 0;
 
 const char* themeName(uint8_t mode) {
-  static const char* NAMES[] = { "Auto", "Green", "Amber", "Cyan", "Purple", "Coral", "Ice", "Silver" };
-  return (mode < 8) ? NAMES[mode] : "Auto";
+  // Les huit valeurs NVS historiques restent valides ; elles deviennent huit
+  // étalonnages VHS partageant la même identité analogique.
+  static const char* NAMES[] = {
+    "VHS AUTO", "VHS CYAN", "VHS ROSE", "VHS AMBRE",
+    "VHS VIOLET", "VHS BLEU", "VHS MENTHE", "VHS CHAUD"
+  };
+  return (mode < 8) ? NAMES[mode] : "VHS AUTO";
 }
 
 void themeSet(uint8_t mode) {

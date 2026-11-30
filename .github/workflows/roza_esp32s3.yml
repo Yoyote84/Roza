@@ -88,6 +88,9 @@ jobs:
           echo "::group::Tests de sécurité OTA et signature"
           python tools/ota_security_test.py
           echo "::endgroup::"
+          echo "::group::Contrats de thème VHS et préservation des applications"
+          python tools/vhs_theme_contract_test.py
+          echo "::endgroup::"
 
       - name: Vérifier la génération des binaires
         run: |

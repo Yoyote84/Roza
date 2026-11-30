@@ -325,17 +325,17 @@ int main() {
   crcInit();
   cv.setColorDepth(16);
   cv.createSprite(SW, SH);
-  ACCENT     = ROZA_OLIVE_LIGHT;
+  ACCENT     = ROZA_CYAN;
   CARD_BG    = ROZA_CARD;
-  DIM_BORDER = ROZA_OLIVE_DARK;
-  ICON_DIM   = ROZA_OLIVE;
+  DIM_BORDER = ROZA_LINE;
+  ICON_DIM   = ROZA_TEXT_DIM;
   timeSynced = true;
   sdMounted  = true;
   sdSizeMB   = 16384;
   sdUsedMB   = 2048;
 
   // Capture de référence de l’écran de démarrage ROZA (rendu réel de ui_common.cpp).
-  shoot("out/boot_roza.png", drawBootPreview, SCREEN_MENU);
+  shoot("out/boot_vhs.png", drawBootPreview, SCREEN_MENU);
 
   // 预置一份 Open-Meteo 的真实形状响应
   const String summerWeather =
@@ -920,7 +920,7 @@ int main() {
   shoot("out/menu_6_more.png", drawMenu, SCREEN_MENU);
 
   themeMode = 2; menuIndex = 0; menuSnapSelection();
-  shoot("out/menu_theme_amber.png", drawMenu, SCREEN_MENU);
+  shoot("out/menu_theme_vhs_rose.png", drawMenu, SCREEN_MENU);
   themeMode = 0;
 
   // ==================== About ====================

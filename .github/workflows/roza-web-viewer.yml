@@ -134,6 +134,9 @@ jobs:
           echo "::group::OTA signature and partition security tests"
           python tools/ota_security_test.py
           echo "::endgroup::"
+          echo "::group::VHS identity and application preservation contracts"
+          python tools/vhs_theme_contract_test.py
+          echo "::endgroup::"
       - name: Assemble flashable Cardputer ADV images
         working-directory: firmware
         shell: bash

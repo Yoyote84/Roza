@@ -28,12 +28,13 @@ void drawBusyPill(lgfx::LovyanGFX& d, const char* label, int phase, bool leaving
   const int w = 4 + 3 * 5 + 3 + textW + 5;
   const int h = 12;
   const int x = SW - w - 2, y = 1;
-  const uint16_t bg = 0x0821;
-  const uint16_t fg = leaving ? TFT_YELLOW : ACCENT;
+  const uint16_t bg = ROZA_INK;
+  const uint16_t fg = leaving ? ROZA_AMBER : ROZA_CYAN;
   d.fillRoundRect(x, y, w, h, 3, bg);
   d.drawRoundRect(x, y, w, h, 3, fg);
   for (int i = 0; i < 3; i++) {
-    d.fillCircle(x + 6 + i * 5, y + h / 2, (i == phase) ? 2 : 1, (i == phase) ? fg : ICON_DIM);
+    const uint16_t dot = (i == phase) ? (leaving ? ROZA_PINK : ROZA_CYAN) : ICON_DIM;
+    d.fillCircle(x + 6 + i * 5, y + h / 2, (i == phase) ? 2 : 1, dot);
   }
   d.setFont(&fonts::Font0);
   d.setTextSize(1);
@@ -148,13 +149,16 @@ bool nowHM(int& h, int& m, int& s) {
 void drawTopBar() {
   int h, m, s; nowHM(h, m, s);
   char t[8]; snprintf(t, sizeof(t), "%02d:%02d", h, m);
-  cv.setTextColor(ROZA_PAPER, TFT_BLACK);
+  cv.setTextColor(ROZA_PAPER, ROZA_BG);
   cv.setTextDatum(top_left); cv.setTextSize(1);
   cv.drawString(t, 6, 5);
+  cv.setTextColor(ROZA_PINK, ROZA_BG);
+  cv.setTextDatum(top_left); cv.setTextSize(1);
+  cv.drawString("VHS", 116, 5);
 
   int rightX = SW - 34;
   if (sdMounted) {
-    cv.setTextColor(ROZA_OLIVE_LIGHT, TFT_BLACK);
+    cv.setTextColor(ROZA_AMBER, ROZA_BG);
     cv.setTextDatum(top_right); cv.setTextSize(1);
     cv.drawString("[SD]", rightX, 5);
     rightX -= 26;
@@ -164,7 +168,7 @@ void drawTopBar() {
     rightX -= 18;
   }
   if (gnssCapConnected()) {
-    cv.setTextColor(ROZA_OLIVE_LIGHT, TFT_BLACK);
+    cv.setTextColor(ROZA_CYAN, ROZA_BG);
     cv.setTextDatum(top_right); cv.setTextSize(1);
     cv.drawString("[CAP]", rightX, 5);
     rightX -= 32;
@@ -257,19 +261,18 @@ void menuMove(int dx, int dy) {
   dirty = true;
 }
 
-// 7 大分组的专属科技感主题配色定义
-// [primary, cardBg, innerRing, pillBg, pillBorder]
-// ROZA : une seule identité visuelle pour tous les groupes.
-// La catégorie reste indiquée par son libellé ; la couleur ne change plus d'une page à l'autre.
+// Nuances VHS cohérentes : chaque groupe garde son accent de navigation,
+// mais partage le même fond CRT, les mêmes panneaux et le même contraste.
+// [accent, panneau actif, liseré chromatique, fond badge, bord badge]
 static const GroupTheme GROUP_THEMES[8] = {
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
-  { ROZA_OLIVE_LIGHT, ROZA_CARD, ROZA_OLIVE, ROZA_CARD, ROZA_OLIVE },
+  { ROZA_CYAN,   ROZA_CARD_ALT, ROZA_PINK,   ROZA_INK, ROZA_CYAN   },
+  { ROZA_PINK,   ROZA_CARD_ALT, ROZA_CYAN,   ROZA_INK, ROZA_PINK   },
+  { ROZA_AMBER,  ROZA_CARD_ALT, ROZA_PINK,   ROZA_INK, ROZA_AMBER  },
+  { ROZA_VIOLET, ROZA_CARD_ALT, ROZA_CYAN,   ROZA_INK, ROZA_VIOLET },
+  { ROZA_BLUE,   ROZA_CARD_ALT, ROZA_PINK,   ROZA_INK, ROZA_BLUE   },
+  { ROZA_MINT,   ROZA_CARD_ALT, ROZA_AMBER,  ROZA_INK, ROZA_MINT   },
+  { ROZA_PAPER,  ROZA_CARD_ALT, ROZA_PINK,   ROZA_INK, ROZA_PAPER  },
+  { ROZA_PINK,   ROZA_CARD_ALT, ROZA_AMBER,  ROZA_INK, ROZA_PINK   },
 };
 
 const GroupTheme& getGroupTheme(int groupIdx) {
@@ -348,9 +351,10 @@ static const char* appDesc(AppId id) {
 void drawMenu() {
   cv.setFont(&fonts::Font0);
   cv.setTextSize(1);
-  cv.fillScreen(TFT_BLACK);
+  cv.fillScreen(ROZA_BG);
+  cv.drawFastHLine(0, 17, SW, ROZA_PINK);
+  cv.drawFastHLine(0, 18, SW, ROZA_CYAN);
   drawTopBar();
-  cv.drawFastHLine(0, 17, SW, DIM_BORDER);
 
   // 顶栏左边时间后面补日期（冷灰色，不与主屏抢焦点）
   if (timeSynced) {
@@ -358,7 +362,7 @@ void drawMenu() {
     if (getLocalTime(&ti, 0)) {
       char d[16];
       snprintf(d, sizeof(d), "%s %02d-%02d", WEEKDAYS[ti.tm_wday % 7], ti.tm_mon + 1, ti.tm_mday);
-      cv.setTextColor(ROZA_PAPER_DIM, TFT_BLACK);
+      cv.setTextColor(ROZA_TEXT_DIM, ROZA_BG);
       cv.setTextDatum(top_left); cv.setTextSize(1);
       cv.drawString(d, 42, 5);
     }
@@ -381,7 +385,7 @@ void drawMenu() {
     int kx = cx - MENU_CARD_W / 2;
     if (p < grp.count) {
       cv.fillRoundRect(kx, top, MENU_CARD_W, MENU_CARD_H, 2, ROZA_CARD);
-      cv.drawRoundRect(kx, top, MENU_CARD_W, MENU_CARD_H, 2, ROZA_OLIVE_DARK);
+      cv.drawRoundRect(kx, top, MENU_CARD_W, MENU_CARD_H, 2, ROZA_LINE);
     } else {
       // 空槽虚化轮廓
       cv.drawRoundRect(kx, top, MENU_CARD_W, MENU_CARD_H, 2, ROZA_CARD);
@@ -391,7 +395,7 @@ void drawMenu() {
   // 2. 动画高亮选中框 (插值平滑滑动，采用当前大类的专属发光色彩):
   int hx = (int)(menuSelX + 0.5f) - MENU_CARD_W / 2, hy = (int)(menuSelY + 0.5f);
   cv.fillRoundRect(hx, hy, MENU_CARD_W, MENU_CARD_H, 2, curThm.cardBg);
-  cv.drawRoundRect(hx, hy, MENU_CARD_W, MENU_CARD_H, 2, ROZA_PAPER);
+  cv.drawRoundRect(hx, hy, MENU_CARD_W, MENU_CARD_H, 2, curThm.primary);
   cv.drawRoundRect(hx + 1, hy + 1, MENU_CARD_W - 2, MENU_CARD_H - 2, 1, curThm.innerRing);
 
   // 3. 绘制应用图标与文字标签
@@ -400,7 +404,7 @@ void drawMenu() {
     int cx = (p % MENU_COLS) * cw + cw / 2;
     int top = MENU_TOP + (p / MENU_COLS) * MENU_ROW_H;
     bool sel = (i == menuIndex);
-    drawAppIcon(cx, top + MENU_ICON_DY, sel ? 16 : 14, sel ? ROZA_PAPER : ROZA_OLIVE, APPS[i].id);
+    drawAppIcon(cx, top + MENU_ICON_DY, sel ? 16 : 14, sel ? ROZA_PAPER : ROZA_TEXT_DIM, APPS[i].id);
     cv.setTextColor(sel ? ROZA_PAPER : ROZA_PAPER_DIM);
     cv.setTextDatum(top_center); cv.setTextSize(1);
     cv.drawString(trunc(APPS[i].name, 9), cx, top + MENU_LABEL_DY);
@@ -409,8 +413,10 @@ void drawMenu() {
   // 4. 底部动态功能导览条 (y = 124..134，采用大类专属色，醒目呼应)
   if (!debugOn) {
     cv.setTextDatum(middle_center); cv.setTextSize(1);
-    cv.setTextColor(ROZA_PAPER_DIM, TFT_BLACK);
-    cv.drawString(truncPx(appDesc(APPS[menuIndex].id), SW - 16), SW / 2, 128);
+    cv.setTextColor(ROZA_TEXT_DIM, ROZA_BG);
+    cv.drawFastHLine(8, 122, 18, ROZA_PINK);
+    cv.drawFastHLine(28, 122, 18, ROZA_CYAN);
+    cv.drawString(truncPx(appDesc(APPS[menuIndex].id), SW - 56), SW / 2, 128);
   }
 }
 
@@ -451,16 +457,17 @@ void drawFieldEditor(const char* label, const String& buf) {
 void drawPageHeader(const char* title, const char* right, uint16_t rightCol) {
   cv.setTextSize(1);
   cv.setTextDatum(top_left);
-  // 给所有子页面一个统一的视觉锚点；窄屏上比加粗标题更省空间。
-  cv.fillRoundRect(1, 3, 2, 7, 1, ACCENT);
-  cv.setTextColor(ACCENT, TFT_BLACK);
-  cv.drawString(title, 7, 3);
+  cv.fillRect(1, 3, 2, 7, ROZA_PINK);
+  cv.fillRect(3, 3, 2, 7, ROZA_CYAN);
+  cv.setTextColor(ROZA_PAPER, ROZA_BG);
+  cv.drawString(title, 8, 3);
   if (right) {
     cv.setTextDatum(top_right);
-    cv.setTextColor(rightCol ? rightCol : ICON_DIM, TFT_BLACK);
+    cv.setTextColor(rightCol ? rightCol : ROZA_CYAN, ROZA_BG);
     cv.drawString(right, SW - 6, 3);
   }
-  cv.drawFastHLine(0, PAGE_HDR_BOTTOM, SW, DIM_BORDER);
+  cv.drawFastHLine(0, PAGE_HDR_BOTTOM, SW, ROZA_LINE);
+  cv.drawFastHLine(0, PAGE_HDR_BOTTOM + 1, SW, ROZA_SCANLINE);
 }
 
 void drawNeedWifi(int y) {
@@ -495,8 +502,12 @@ void drawPageDots(int current, int count) {
   for (int i = 0; i < count; i++) {
     int dx = startX + i * gap;
     // 当前页用短胶囊，远距离看仍能一眼分辨；其它页保持轻量小点。
-    if (i == current) cv.fillRoundRect(dx - 4, dotY - 2, 8, 4, 2, ACCENT);
-    else              cv.fillCircle(dx, dotY, 1, TFT_DARKGREY);
+    if (i == current) {
+      cv.fillRoundRect(dx - 4, dotY - 2, 8, 4, 2, ROZA_PINK);
+      cv.drawFastHLine(dx - 3, dotY + 2, 6, ROZA_CYAN);
+    } else {
+      cv.fillCircle(dx, dotY, 1, ROZA_LINE);
+    }
   }
 }
 
@@ -566,8 +577,8 @@ void termLogDraw(bool cursor) {
   }
 
   // 终端控制台卡片
-  cv.fillRoundRect(4, 13, SW - 8, SH - 16, 3, 0x0821);
-  cv.drawRoundRect(4, 13, SW - 8, SH - 16, 3, 0x18C3);
+  cv.fillRoundRect(4, 13, SW - 8, SH - 16, 3, ROZA_INK);
+  cv.drawRoundRect(4, 13, SW - 8, SH - 16, 3, ROZA_LINE);
 
   cv.setTextDatum(top_left);
   int y = 17;
@@ -585,73 +596,99 @@ void termLogDraw(bool cursor) {
 
 // 绘制开机动画单帧：支持精确时间回溯与实时渲染
 void drawBootFrame(uint32_t t) {
-  // Écran de réveil ROZA : plaque d'identification d'un instrument de terrain,
-  // sans grille numérique, laser ni effet de décryptage.
-  cv.fillScreen(ROZA_INK);
+  cv.fillScreen(ROZA_BG);
   const int cx = SW / 2;
-  const uint16_t line = ROZA_OLIVE_DARK;
 
-  // Filet périphérique et repères gravés, comme sur une plaque métallique.
-  cv.drawRect(4, 4, SW - 8, SH - 8, line);
-  cv.drawFastHLine(10, 18, SW - 20, line);
-  cv.drawFastHLine(10, SH - 18, SW - 20, line);
-  cv.drawFastVLine(10, 8, 7, ROZA_OLIVE);
-  cv.drawFastVLine(SW - 11, 8, 7, ROZA_OLIVE);
-  cv.drawFastVLine(10, SH - 15, 7, ROZA_OLIVE);
-  cv.drawFastVLine(SW - 11, SH - 15, 7, ROZA_OLIVE);
+  // Trame CRT légère, sans sprite secondaire ni allocation.
+  for (int y = 4; y < SH - 4; y += 4) {
+    cv.drawFastHLine(8, y, SW - 16, ROZA_SCANLINE);
+  }
 
-  cv.setTextFont(0);
+  cv.drawRect(4, 4, SW - 8, SH - 8, ROZA_CYAN);
+  cv.drawRect(5, 5, SW - 10, SH - 10, ROZA_PINK);
+  cv.drawFastHLine(10, 19, SW - 20, ROZA_LINE);
+  cv.drawFastHLine(10, 20, SW - 20, ROZA_CYAN);
+
+  cv.setFont(&fonts::Font0);
   cv.setTextSize(1);
   cv.setTextDatum(top_left);
-  cv.setTextColor(ROZA_PAPER_DIM, ROZA_INK);
-  cv.drawString("CARNET DE TERRAIN", 16, 8);
+  cv.setTextColor(ROZA_PAPER, ROZA_BG);
+  cv.drawString("ROZA VIDEO SYSTEM", 12, 8);
   cv.setTextDatum(top_right);
-  cv.drawString("ADV / 01", SW - 16, 8);
+  cv.setTextColor(ROZA_AMBER, ROZA_BG);
+  cv.drawString("SP / VHS", SW - 12, 8);
 
-  // Rose des vents simplifiée : repère de navigation, pas un HUD futuriste.
-  const int cy = 47;
-  cv.drawCircle(cx, cy, 13, ROZA_OLIVE);
-  cv.drawCircle(cx, cy, 2, ROZA_PAPER);
-  cv.drawLine(cx, cy - 10, cx, cy - 4, ROZA_PAPER);
-  cv.drawLine(cx, cy + 4, cx, cy + 10, ROZA_OLIVE);
-  cv.drawLine(cx - 10, cy, cx - 4, cy, ROZA_OLIVE);
-  cv.drawLine(cx + 4, cy, cx + 10, cy, ROZA_OLIVE);
-  cv.fillTriangle(cx, cy - 9, cx - 2, cy - 3, cx + 2, cy - 3, ROZA_PAPER);
-
+  cv.fillRoundRect(13, 25, 34, 12, 2, ROZA_ALERT);
   cv.setTextDatum(middle_center);
-  cv.setTextSize(2);
-  cv.setTextColor(ROZA_PAPER, ROZA_INK);
-  // Font0 est une police ASCII : dessiner le Р cyrillique comme un glyphe vectoriel
-  // (forme identique au P latin) évite le caractère de remplacement sur l'ESP32.
-  // Le nom reste РO3A dans les métadonnées et la documentation ; seul son glyphe est tracé ici.
-  const int logoX = cx - 24;
-  const int logoY = 64;
-  cv.fillRect(logoX, logoY, 2, 14, ROZA_PAPER);
-  cv.fillRect(logoX, logoY, 10, 2, ROZA_PAPER);
-  cv.fillRect(logoX + 8, logoY, 2, 8, ROZA_PAPER);
-  cv.fillRect(logoX, logoY + 6, 10, 2, ROZA_PAPER);
-  cv.drawString("O3A", cx + 6, 72);
-  cv.setTextSize(1);
-  cv.setTextColor(ROZA_PAPER_DIM, ROZA_INK);
-  cv.drawString("INSTRUMENT PERSONNEL", cx, 88);
+  cv.setTextColor(ROZA_PAPER, ROZA_ALERT);
+  cv.drawString("PLAY", 30, 31);
+  cv.setTextDatum(top_left);
+  cv.setTextColor(ROZA_CYAN, ROZA_BG);
+  cv.drawString("TRACK 01  //  ANALOG", 55, 27);
 
-  // Progression sobre, comme une jauge gravée.
-  const int bx = 22, by = 101, bw = SW - 44, bh = 7;
-  cv.drawRect(bx, by, bw, bh, ROZA_OLIVE);
+  // Décalage de synchronisation animé limité à quelques segments.
+  const int jitter = (int)((t / 130) % 3);
+  if ((t / 180) % 3 == 0) {
+    cv.fillRect(12 + jitter * 19, 42 + (int)((t / 90) % 5), 24, 2, ROZA_PINK);
+    cv.fillRect(SW - 47 - jitter * 11, 76 - (int)((t / 110) % 4), 35, 1, ROZA_CYAN);
+  }
+
+  // Logo à trois couches : cyan / rose / ivoire. Le Р est tracé en vecteur.
+  const int logoX = cx - 39;
+  const int logoY = 49;
+  auto drawP = [&](int x, int y, uint16_t color) {
+    cv.fillRect(x, y, 3, 25, color);
+    cv.fillRect(x, y, 17, 3, color);
+    cv.fillRect(x + 14, y, 3, 12, color);
+    cv.fillRect(x, y + 10, 17, 3, color);
+  };
+  drawP(logoX - 2, logoY, ROZA_CYAN);
+  drawP(logoX + 2, logoY, ROZA_PINK);
+  drawP(logoX, logoY, ROZA_PAPER);
+
+  cv.setTextDatum(top_left);
+  cv.setTextSize(3);
+  cv.setTextColor(ROZA_PINK, ROZA_BG);
+  cv.drawString("O3A", cx - 15, 52);
+  cv.setTextColor(ROZA_CYAN, ROZA_BG);
+  cv.drawString("O3A", cx - 19, 52);
+  cv.setTextColor(ROZA_PAPER, ROZA_BG);
+  cv.drawString("O3A", cx - 17, 52);
+
+  cv.setTextSize(1);
+  cv.setTextDatum(middle_center);
+  cv.setTextColor(ROZA_TEXT_DIM, ROZA_BG);
+  cv.drawString("ARCHIVE 01  //  CARDPUTER ADV", cx, 85);
+
+  // Jauge segmentée façon compteur de magnétoscope.
+  const int sx = 20, sy = 101, segW = 11, segH = 7, gap = 3, segN = 14;
   int pct = t >= 1500 ? 100 : (int)(t * 100 / 1500);
   if (pct < 0) pct = 0;
   if (pct > 100) pct = 100;
-  int fill = (bw - 2) * pct / 100;
-  if (fill > 0) cv.fillRect(bx + 1, by + 1, fill, bh - 2, ROZA_OLIVE_LIGHT);
+  const int lit = (pct * segN + 99) / 100;
+  for (int i = 0; i < segN; ++i) {
+    const int x = sx + i * (segW + gap);
+    if (i < lit) {
+      const uint16_t col = (i % 4 == 3) ? ROZA_PINK : ROZA_CYAN;
+      cv.fillRect(x, sy, segW, segH, col);
+    } else {
+      cv.drawRect(x, sy, segW, segH, ROZA_LINE);
+    }
+  }
 
   cv.setTextDatum(middle_left);
-  cv.setTextColor(ROZA_PAPER_DIM, ROZA_INK);
-  cv.drawString(pct >= 100 ? "PRET" : "INITIALISATION", bx, 119);
-  char p[8];
-  snprintf(p, sizeof(p), "%3d%%", pct);
+  cv.setTextColor(pct >= 100 ? ROZA_MINT : ROZA_AMBER, ROZA_BG);
+  cv.drawString(pct >= 100 ? "SIGNAL STABLE" : "TRACKING SIGNAL", sx, 119);
+  char counter[8];
+  snprintf(counter, sizeof(counter), "%3d%%", pct);
   cv.setTextDatum(middle_right);
-  cv.drawString(p, SW - bx, 119);
+  cv.setTextColor(ROZA_PAPER, ROZA_BG);
+  cv.drawString(counter, SW - sx, 119);
+
+  cv.drawFastHLine(10, 129, SW - 20, ROZA_LINE);
+  cv.drawFastHLine(10 + (int)((t / 24) % 40), 129, 20, ROZA_PINK);
 }
+  
 // 开机动画：赛博战术终端唤醒序列 + 矩阵解密 + 能量轨道 + 合成音效。约 1.8s。
 void bootAnim() {
   uint32_t t0 = millis();
@@ -666,13 +703,13 @@ void bootAnim() {
     uint32_t t = millis() - t0;
     if (t > 1800) break;
 
-    // 音频合成启动音效 (Ascending Cyber Chime Arpeggio)
+    // Impulsions courtes et graves : démarrage mécanique, sans sonnerie numérique aiguë.
     if (vol > 0) {
-      if (t >= 180 && !s1) { M5.Speaker.tone(523, 30); s1 = true; }       // C5
-      else if (t >= 340 && !s2) { M5.Speaker.tone(659, 30); s2 = true; }  // E5
-      else if (t >= 520 && !s3) { M5.Speaker.tone(784, 35); s3 = true; }  // G5
-      else if (t >= 750 && !s4) { M5.Speaker.tone(1046, 45); s4 = true; } // C6
-      else if (t >= 1450 && !s5) { M5.Speaker.tone(1568, 80); s5 = true; } // G6 Ready!
+      if (t >= 160 && !s1) { M5.Speaker.tone(110, 28); s1 = true; }
+      else if (t >= 390 && !s2) { M5.Speaker.tone(220, 24); s2 = true; }
+      else if (t >= 650 && !s3) { M5.Speaker.tone(165, 32); s3 = true; }
+      else if (t >= 930 && !s4) { M5.Speaker.tone(247, 35); s4 = true; }
+      else if (t >= 1450 && !s5) { M5.Speaker.tone(330, 45); s5 = true; }
     }
 
     drawBootFrame(t);

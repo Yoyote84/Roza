@@ -1,49 +1,53 @@
-# Identité visuelle РO3A
+# Identité visuelle РO3A — Grande mise à jour VHS
 
-## Intention
+## Direction artistique
 
-РO3A imagine le Cardputer ADV comme un instrument personnel que Roza Chanina aurait pu emporter avec elle si cette technologie avait existé dans les années 1940. Il ne s'agit pas d'un thème cyber ou d'un décor militaire générique : l'appareil doit évoquer un petit instrument de terrain, entretenu et utilisé au quotidien.
+РO3A adopte une identité d'interface inspirée des magnétoscopes, des écrans CRT et des génériques analogiques de la fin des années 1970 et des années 1980. La référence est une ambiance de mystère audiovisuel et de science-fiction rétro : image légèrement décalée, affichage de lecture, timecodes, couleurs phosphore et bande magnétique.
 
-## Principes non négociables
+L'interface ne copie aucun logo, écran ou élément graphique protégé d'une série ou d'un artiste. Elle construit un langage propre à РO3A : **un terminal de poche qui semble lire une cassette de données**.
 
-- Préserver toutes les applications, leurs fonctions, raccourcis, réglages et compatibilités.
-- Modifier la présentation, jamais la réalité fonctionnelle d'une application.
-- Réutiliser les primitives de dessin et composants partagés existants avant d'en créer.
-- Garder les écrans lisibles à 240 × 135 pixels ; la densité et la lisibilité priment sur l'ornement.
-- Ne pas utiliser de textures ou animations coûteuses en RAM/Flash.
-- Ne pas afficher de faux états matériels dans le firmware réel.
-- Garder le fonctionnement hors ligne et le comportement radio existant.
+## Règles non négociables
 
-## Palette de référence
+- Conserver les 40 applications, leurs fonctions, raccourcis, réglages, compatibilités et états.
+- Modifier le rendu, pas les comportements métier ni les données réelles.
+- Garder l'écran lisible à 240 × 135 pixels : l'effet VHS reste discret derrière le contenu.
+- Ne pas embarquer de vidéo, texture ou police bitmap lourde pour produire l'effet.
+- Pas de faux indicateur « REC » : le badge de démarrage utilise « PLAY » comme identité visuelle, pas comme état d'enregistrement.
+- Aucune animation permanente sur toutes les pages : les lignes CRT sont réservées aux écrans qui en tirent un bénéfice, pour ne pas consommer inutilement CPU et batterie.
+- Français par défaut ; le nom РO3A est dessiné en vecteur lorsque Font0 ne sait pas afficher le Р cyrillique.
+- Wi-Fi, Bluetooth, GNSS, LoRa et applications conservent leurs états réels et leur politique hors ligne.
 
-| Rôle | Couleur | RGB |
+## Palette RGB565
+
+| Rôle | Teinte | Valeur |
 |---|---|---|
-| Fond / encre | Vert encré très sombre | #303629 |
-| Panneaux | Olive sombre | #424A24 |
-| Traits | Olive patiné | #59654A |
-| Accent principal | Olive clair | #667044 |
-| Texte principal | Ivoire vieilli | #E8DFC5 |
-| Texte secondaire | Ivoire atténué | #C6B894 |
-| Alerte | Bordeaux | #783D3D |
+| Fond CRT | bleu-noir | `#080C18` |
+| Encre / cartes | bleu nuit | `#0C111E` / `#191B2A` |
+| Filets | violet magnétique | `#482C4A` |
+| Phosphore principal | cyan | `#67E8E0` |
+| Couche chromatique | rose VHS | `#F05D7D` |
+| Repère de bande | ambre | `#F8B86B` |
+| Texte principal | ivoire chaud | `#F5E9D1` |
+| Texte secondaire | bleu-gris | `#A6B4C8` |
+| Alerte | rouge analogique | `#F05266` |
 
-Les valeurs RGB565 sont centralisées dans `firmware/src/roza_theme.h`. Le bordeaux est réservé aux alertes et aux états qui le justifient, pas à la décoration.
+Les couleurs sont définies dans `firmware/src/roza_theme.h`. Les anciens noms `ROZA_OLIVE_*` restent des alias de compatibilité pour éviter de modifier sans nécessité les 40 applications.
 
-## Vocabulaire graphique
+## Grammaire visuelle
 
-- Plaques d'identification, filets fins, repères de gravure, index et graduations.
-- Rose des vents, repères cartographiques et symboles d'instruments lorsque cela sert la fonction.
-- Panneaux sobres et contrastes francs ; pas de néons, glow, grille numérique ou animation de décryptage.
-- Français par défaut ; quelques inscriptions cyrilliques uniquement si la police et l'encodage les rendent lisibles.
-- Les catégories restent identifiées par leur nom et leurs icônes ; elles ne changent plus de couleur comme un arc-en-ciel.
+- Cadres doubles cyan/rose, légèrement décalés, pour suggérer le chroma shift.
+- Badges PLAY, SP, TRACK et timecode uniquement lorsqu'ils servent l'identité ou l'état réel.
+- Lignes CRT fines, rarement, sans couvrir les libellés.
+- Cartes sombres et filets sobres ; l'accent rose sert à la sélection ou aux repères, pas à tout colorer.
+- La couleur de groupe est une nuance VHS ; elle ne change pas la disposition des applications.
+- Les menus gardent la grille 4 × 2, la navigation clavier et la barre d'aide.
 
-## Déploiement progressif
+## Déploiement en cinq étapes
 
-1. Fondation de palette et écran de démarrage / menu principal.
-2. Barre d'état, titres et composants communs.
-3. Applications locales (horloge, fichiers, calculatrice, lecteur).
-4. Applications de navigation et d'observation (GNSS, carte, météo, ciel).
-5. Radio, réseau et outils avancés.
-6. Paramètres, dialogues et états d'erreur.
-7. Revue visuelle complète dans `firmware/tools/uisim`.
+1. **Socle analogique** — palette RGB565, tokens de couleurs, règles de contraste.
+2. **Identité d'accueil** — logo РO3A, démarrage cassette, signature VHS.
+3. **Navigation et composants** — menu, onglets, barre supérieure, en-têtes, badges, états et réglages communs.
+4. **Harmonisation globale** — propagation des couleurs sur les écrans applicatifs existants, cohérence des sous-pages, rendu du simulateur et garde-fous de non-régression. Cette étape ne retire aucune application.
+5. **Validation finale** — revoir toutes les captures du simulateur, compiler le commit exact, puis vérifier le rendu, la lisibilité, la consommation et les transitions sur le Cardputer ADV physique.
 
-Chaque étape doit conserver les fonctions et être compilée par les workflows PlatformIO et UI Viewer. Les captures du simulateur sont des rendus logiciels, pas une preuve de fonctionnement sur la carte réelle.
+Les captures du simulateur compilent le vrai code de dessin ; elles contrôlent le rendu logiciel, mais ne remplacent pas le test sur la carte réelle.
