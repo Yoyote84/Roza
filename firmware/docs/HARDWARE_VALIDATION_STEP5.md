@@ -9,9 +9,9 @@
 
 ## Identité matérielle de l'écran (correctif firmware)
 
-Le build ROZA cible exclusivement le M5Stack Cardputer ADV. Avec M5Unified/M5GFX 0.3.0, `-DBOARD_ID=24` fixe l'identité `board_M5CardputerADV` au démarrage et évite de dépendre de l'autodétection GPIO ou d'une ancienne identité enregistrée en NVS. `main.cpp` refuse désormais une compilation sans cette identité. Le test `tools/cardputer_display_config_test.py` vérifie le verrouillage avant la compilation CI.
+Le build ROZA cible exclusivement le M5Stack Cardputer ADV. Avec M5Unified/M5GFX 0.3.0, `-DBOARD_ID=24` fixe l'identité M5Unified et `-DM5GFX_BOARD=24` fournit aussi le modèle de repli M5GFX : les deux correspondent à `board_M5CardputerADV`. `main.cpp` refuse une compilation sans `BOARD_ID=24`, passe explicitement `board_M5CardputerADV` comme repli et vérifie après `M5.begin()` l'identité fixe, l'identité du panneau et la géométrie attendue 240×135. Si le panneau n'est pas adopté, le firmware journalise l'état LCD puis tente une seconde initialisation explicite. Le rétroéclairage est forcé à 100 % pendant le test/splash puis revient à la préférence utilisateur.
 
-Ce réglage corrige le chemin de sélection du pilote ; il ne remplace pas l'essai sur l'écran réel. Après installation du nouveau paquet, vérifier que le message `ROZA - DEMARRAGE`, puis le menu VHS apparaissent.
+Le journal USB à 115200 bauds doit maintenant contenir `[lcd] after-m5-begin ...`, puis `[lcd] result=READY` ou `FAILED`. Cette vérification runtime est distincte de la compilation CI ; un build vert ne prouve toujours pas que l'écran physique fonctionne.
 
 ## 1. Préparer l'installation sans perdre les données
 
