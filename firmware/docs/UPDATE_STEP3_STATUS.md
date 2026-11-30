@@ -56,7 +56,9 @@ Cette migration initiale est une opération de flashage et doit être exécutée
 - [x] Le stub `firmware/tools/gnsstest/stubs/HTTPClient.h` déclare maintenant `setReuse(bool)`, sans modifier `http_json.h` ni le comportement réseau du firmware.
 - [x] Le filtre de déclenchement du workflow web viewer surveille désormais `firmware/tools/**` et `firmware/docs/**`, afin que les bancs de test et leurs documents déclenchent la validation complète.
 - [ ] CI du commit courant : confirmer toutes les suites, le paquetage USB/A-B et le rendu du simulateur.
-- [ ] Configuration GitHub Actions du secret `ROZA_OTA_SIGNING_KEY_PEM` : inaccessible depuis le connecteur, et non confirmée. Sans ce secret, le pipeline ne publie pas de manifeste OTA installable signé; ne pas utiliser de manifeste non signé.
+- [x] Nouvelle paire de signature OTA ECDSA P-256 générée et vérifiée le 30 novembre 2026 ; seule la clé publique est versionnée dans `firmware/src/ota_public_key.h`. La clé privée est conservée hors dépôt et doit être enregistrée manuellement comme secret de dépôt `ROZA_OTA_SIGNING_KEY_PEM`.
+- [ ] Secret GitHub `ROZA_OTA_SIGNING_KEY_PEM` effectivement enregistré : action manuelle du propriétaire requise ; les secrets ne sont pas lisibles ni modifiables depuis le connecteur. Tant que ce secret n'est pas ajouté, aucun manifeste OTA signé ne sera publié ; ne jamais publier de manifeste non signé.
+- [ ] Migration des appareils contenant l'ancienne clé publique : effectuer d'abord une installation USB du firmware contenant la nouvelle clé publique. Ces appareils ne peuvent pas accepter directement une signature de la nouvelle paire par OTA, car leur ancienne clé privée n'est pas disponible pour signer une mise à jour de transition.
 - [ ] Essai sur Cardputer ADV réel : migration USB, vérification, installation OTA, démarrage, retour arrière simulé si possible. À faire en étape 5.
 - [ ] Secure Boot et chiffrement flash : volontairement non activés automatiquement, car leur provisioning peut rendre la récupération difficile ou irréversible.
 
