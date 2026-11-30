@@ -20,6 +20,8 @@ require("FASTLED_RMT_BUILTIN_DRIVER" not in led,
         "led.cpp must not use the obsolete FASTLED_RMT_BUILTIN_DRIVER flag")
 require("FASTLED_RMT5" in led and "RMT5" in led,
         "led.cpp must guard the required RMT5 backend")
+require("SOC_RMT_MEM_WORDS_PER_CHANNEL" in ir_tx,
+        "IR transmitter must allocate exactly one SoC-native RMT memory block")
 
 legacy_tokens = (
     '#include "driver/rmt.h"',
