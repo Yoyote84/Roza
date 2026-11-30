@@ -48,6 +48,29 @@ class CardputerDisplayConfigTest(unittest.TestCase):
         self.assertIn('bootMark(lcdReady ? "display-ready" : "display-failed")', main)
         self.assertIn("M5.Display.setBrightness(255);", main)
 
+    def test_lcd_is_preinitialized_before_full_m5_stack(self):
+        main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
+        detect = main.index(
+            "lcdDetect.fixed_board = m5::board_t::board_M5CardputerADV;"
+        )
+        preinit = main.index("const bool lcdPreinitOk = M5.Display.init();")
+        first_draw = main.index('M5.Display.drawString("ROZA LCD PRE-INIT OK"')
+        full_stack = main.index("M5.begin(cfg);")
+        self.assertLess(detect, preinit)
+        self.assertLess(preinit, first_draw)
+        self.assertLess(first_draw, full_stack)
+        self.assertIn("cfg.clear_display = !lcdPreinitOk;", main)
+
+    def test_boot_led_stage_trace_is_present(self):
+        main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
+        self.assertIn("neopixelWrite(21, r, g, b);", main)
+        for marker in ('// 1 rouge : setup() atteint',
+                       '// 2 orange : juste avant le pilote LCD',
+                       '// 3 vert = pilote LCD initialisé',
+                       '// 4 bleu : M5.begin() est revenu',
+                       '// 5 cyan = écran enregistré dans M5Unified'):
+            self.assertIn(marker, main)
+
     def test_boot_animation_does_not_restore_dim_nvs_brightness_too_early(self):
         ui = (ROOT / "src" / "ui_common.cpp").read_text(encoding="utf-8")
         boot = ui.split("void bootAnim()", 1)[1]
