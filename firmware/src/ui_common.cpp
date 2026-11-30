@@ -692,9 +692,8 @@ void drawBootFrame(uint32_t t) {
 // 开机动画：赛博战术终端唤醒序列 + 矩阵解密 + 能量轨道 + 合成音效。约 1.8s。
 void bootAnim() {
   uint32_t t0 = millis();
-  // Le rétroéclairage reste allumé pendant le démarrage : aucun échec de rendu
-  // ne doit pouvoir laisser l'appareil visuellement éteint.
-  M5.Display.setBrightness(brightVal());
+  // main.cpp garde le rétroéclairage à 100 % pendant le splash de diagnostic.
+  // Ne pas réappliquer ici une préférence NVS minimale avant la fin de l'animation.
   if (!canvasAvailable()) return;
   bool s1 = false, s2 = false, s3 = false, s4 = false, s5 = false;
   int vol = (bootSoundOn && volVal() > 0) ? volVal() : 0;
