@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Regression tests for the Cardputer ADV display board identity."""
+"""Regression tests for the Cardputer ADV runtime LCD selection and diagnostics."""
 from pathlib import Path
 import re
 import unittest
@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class CardputerDisplayConfigTest(unittest.TestCase):
-    def test_build_fixes_m5unified_identity_to_cardputer_adv(self):
+    def test_build_fixes_both_m5_board_selectors_to_cardputer_adv(self):
         config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
         section = re.search(
             r"(?ms)^\[env:cardputer-adv\]\s*(.*?)(?=^\[|\Z)", config
@@ -22,11 +22,12 @@ class CardputerDisplayConfigTest(unittest.TestCase):
         clean_flags = "\n".join(
             line.split(";", 1)[0] for line in flags.group(1).splitlines()
         )
-        self.assertRegex(
-            clean_flags,
-            r"(?m)^\s*-DBOARD_ID=24\s*$",
-            "M5Unified must use fixed board ID 24 (M5CardputerADV), not GPIO/NVS autodetection",
-        )
+        for flag in ("-DBOARD_ID=24", "-DM5GFX_BOARD=24"):
+            self.assertRegex(
+                clean_flags,
+                rf"(?m)^\s*{re.escape(flag)}\s*$",
+                f"{flag} must identify the M5Stack Cardputer ADV (board id 24)",
+            )
 
     def test_firmware_rejects_a_non_adv_build(self):
         main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
@@ -34,6 +35,15 @@ class CardputerDisplayConfigTest(unittest.TestCase):
             '#error "ROZA requires BOARD_ID=24 (M5CardputerADV) for the integrated LCD driver"',
             main,
         )
+
+    def test_runtime_checks_the_actual_lcd_and_retries_failed_init(self):
+        main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
+        self.assertIn("cfg.fallback_board = m5::board_t::board_M5CardputerADV;", main)
+        self.assertIn("M5.Display.getFixedBoard()", main)
+        self.assertIn("M5.Display.getBoard()", main)
+        self.assertIn("const bool retryOk = M5.Display.init();", main)
+        self.assertIn('lcdReady ? "READY" : "FAILED"', main)
+        self.assertIn('bootMark(lcdReady ? "display-ready" : "display-failed")', main)
 
     def test_fixed_board_macro_matches_the_pinned_library_generation(self):
         config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
