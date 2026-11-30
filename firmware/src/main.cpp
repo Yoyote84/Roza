@@ -1207,9 +1207,9 @@ void setup() {
   bootMark(sdMounted ? "sd-mounted" : "sd-not-mounted");
   Serial.printf("[boot] sd mounted=%d size=%lluMB\n", sdMounted, sdSizeMB);
   ramMark("sd");            // 挂上卡才有 FAT 缓冲；没插卡时这一行的 Δ 应该接近 0
-  gnssInit();                            // Active la voie RF LoRa du Cap et initialise l'UART GNSS
+  gnssInit();                            // 打开 GPS 天线开关 + 串口（没插 Cap 模块也不影响其它功能）
   bootMark("gnss-init-done");
-  Serial.printf("[boot] cap i2c=%d lora_rf_switch=%d\n", gnssIoOk, capLoraRfSwitchOn);
+  Serial.printf("[boot] gnss io=%d antenna=%d\n", gnssIoOk, gnssAntennaOn);
   ramMark("gnss");
 
   bootSelfTest();                        // 开机自检：屏上打硬件检测日志（动画之后、联网之前）

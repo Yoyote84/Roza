@@ -64,18 +64,18 @@ static bool gnssGeoidSeparation(double& sep) {
 // 两件事必须分开记：IO 扩展芯片能不能通（硬件在不在），和天线现在开着没有（用户可切）。
 // 混成一个标志的话，用户在配置页关掉天线，其它页就会误报"init failed"，看着像硬件坏了。
 bool gnssIoOk = false;       // I2C 通得上 = Cap 模块存在
-bool capLoraRfSwitchOn = false;  // 有源天线供电当前状态
+bool gnssAntennaOn = false;  // 有源天线供电当前状态
 static uint32_t gnssLastByteMs = 0;
 
-bool capEnableLoraRfSwitch() {
-  // Le P0 du PI4IOE5V6408 commande SX_ANT_SW (RF du SX1262), pas
-  // l'alimentation de l'antenne céramique GNSS. Le chemin RX doit rester activé.
-  const bool directionOk = M5.In_I2C.bitOn(IOEXP_ADDR, 0x03, 0x01, 100000);
-  const bool driveOk = M5.In_I2C.bitOff(IOEXP_ADDR, 0x07, 0x01, 100000);
-  const bool switchOk = M5.In_I2C.bitOn(IOEXP_ADDR, 0x05, 0x01, 100000);
-  const bool ok = directionOk && driveOk && switchOk;
+static bool gnssSetAntenna(bool on) {
+  bool ok1 = M5.In_I2C.bitOn(IOEXP_ADDR, 0x03, 0x01, 100000);   // P0 方向=输出
+  bool ok2 = M5.In_I2C.bitOff(IOEXP_ADDR, 0x07, 0x01, 100000);  // P0 驱动使能
+  bool ok3 = on ? M5.In_I2C.bitOn(IOEXP_ADDR, 0x05, 0x01, 100000)
+                : M5.In_I2C.bitOff(IOEXP_ADDR, 0x05, 0x01, 100000);
+  bool ok = ok1 && ok2 && ok3;
   gnssIoOk = ok;
-  capLoraRfSwitchOn = ok;
+  // 只有写成功才更新状态：关闭失败时天线其实还开着，记成 off 会让 UI 和硬件对不上。
+  if (ok) gnssAntennaOn = on;
   return ok;
 }
 
@@ -109,7 +109,7 @@ void gnssInit() {
   // Cap 模块的 IO 扩展芯片跟 Cardputer Adv 内部 I2C 是同一条总线（SCL=9 SDA=8，
   // M5.begin() 时已经初始化好），必须复用 M5.In_I2C，不能另开一个 TwoWire 抢同一条总线
   // ——那样会跟 M5Unified 自己对内部总线上其它芯片（电源管理等）的访问冲突。
-  capEnableLoraRfSwitch();
+  gnssSetAntenna(true);
 
   // ⚠️ 默认 RX 缓冲只有 256 字节，115200 波特下只装得下 22ms 的数据——而主循环一帧
   // （render + delay(20)）本来就要 30~50ms，拉地图瓦片时更是好几秒。缓冲一满后面的字节
@@ -147,7 +147,7 @@ bool gnssCapConnected() {
     bool ok = M5.In_I2C.scanID(IOEXP_ADDR);
     if (ok != gnssIoOk) {
       if (ok && !gnssIoOk) {
-        capEnableLoraRfSwitch();
+        gnssSetAntenna(true);
         // 热插拔：非阻塞调度 500ms 后下发高动态/高刷新/精简语句配置，无阻塞 delay
         uint32_t t = millis() + 500;
         gnssPendingConfigAt = (t == 0) ? 1 : t;
@@ -811,7 +811,7 @@ void gnssPoll() {
 
 void gnssPrintDiag() {
   Serial.printf("[gps] antenna=%d silent=%lums rxAvail=%d\n",
-                capLoraRfSwitchOn, (unsigned long)(millis() - gnssLastByteMs), GPSSerial.available());
+                gnssAntennaOn, (unsigned long)(millis() - gnssLastByteMs), GPSSerial.available());
   Serial.printf("[gps] chars=%lu sentences=%lu passedCk=%lu failedCk=%lu\n",
                 (unsigned long)gps.charsProcessed(), (unsigned long)gps.sentencesWithFix(),
                 (unsigned long)gps.passedChecksum(), (unsigned long)gps.failedChecksum());
@@ -1018,15 +1018,15 @@ static bool gnssHeader(const char* title, const char* extra = nullptr) {
   if (!gnssIoOk) {
     cv.setTextColor(TFT_RED, TFT_BLACK);
     cv.setTextDatum(middle_center);
-    cv.drawString("Cap RF switch (I2C 0x43) unavailable", SW / 2, SH / 2);
+    cv.drawString("antenna switch (I2C 0x43) init failed", SW / 2, SH / 2);
     return false;
   }
   // 天线是用户自己关的，只做提示，不挡页面。extra 占的就是这个位置（地图页的缩放档位），
   // 那种页面让位给 extra——地图页不显示 RF OFF，配置页里那一行本来就写着 on/off。
-  if (!capLoraRfSwitchOn && !extra) {
+  if (!gnssAntennaOn && !extra) {
     cv.setTextDatum(top_right); cv.setTextSize(1);
     cv.setTextColor(TFT_YELLOW, TFT_BLACK);
-    cv.drawString("LORA RF OFF", SW - 6 - (int)strlen(st) * 6 - 8, 3);
+    cv.drawString("RF OFF", SW - 6 - (int)strlen(st) * 6 - 8, 3);
   }
   return true;
 }
@@ -1501,7 +1501,14 @@ static void drawGnssSatEmpty() {
   cv.setTextSize(1);
   cv.setFont(&fonts::Font0);
 
-  if (stale) {
+  if (!gnssAntennaOn) {
+    cv.setTextColor(TFT_YELLOW, cv.color565(10, 16, 22));
+    cv.drawString("RF ANTENNA POWER OFF", SW / 2, cy - 16);
+    cv.setTextColor(TFT_LIGHTGREY, cv.color565(10, 16, 22));
+    cv.drawString("Enable antenna power in CONFIG page", SW / 2, cy);
+    cv.setTextColor(TFT_DARKGREY, cv.color565(10, 16, 22));
+    cv.drawString("Module cannot track without RF feed", SW / 2, cy + 14);
+  } else if (stale) {
     cv.setTextColor(TFT_RED, cv.color565(10, 16, 22));
     cv.drawString("NO GNSS DATA STREAM", SW / 2, cy - 16);
     cv.setTextColor(TFT_LIGHTGREY, cv.color565(10, 16, 22));
@@ -2021,9 +2028,8 @@ static void gnssApplyConfigItem(int item) {
       else              gnssSendPcas("PCAS03,1,0,1,1,1,0,0,0,0,0,,,0,0");
       gnssConfigMessage("NMEA applied"); break;
     case 4:
-      if (capLoraRfSwitchOn) gnssConfigMessage("LoRa RF path ON");
-      else if (capEnableLoraRfSwitch()) gnssConfigMessage("LoRa RF path ON");
-      else gnssConfigMessage("RF switch I2C failed");
+      if (gnssSetAntenna(!gnssAntennaOn)) gnssConfigMessage(gnssAntennaOn ? "RF antenna on" : "RF antenna off");
+      else gnssConfigMessage("antenna I2C failed");
       break;
   }
 }
@@ -2047,8 +2053,8 @@ void gnssConfigKey(char k) {
 
 void drawGnssConfig() {
   if (!gnssHeader("GNSS CONFIG")) return;
-  const char* values[] = { CFG_RATE_NAME[cfgRate], CFG_SYS_NAME[cfgSys], CFG_DYN_NAME[cfgDyn], CFG_NMEA_NAME[cfgNmea], !gnssIoOk ? "ERR" : (capLoraRfSwitchOn ? "ON" : "OFF") };
-  const char* names[] = { "Rate", "System", "Dynamic", "NMEA", "LoRa RF" };
+  const char* values[] = { CFG_RATE_NAME[cfgRate], CFG_SYS_NAME[cfgSys], CFG_DYN_NAME[cfgDyn], CFG_NMEA_NAME[cfgNmea], gnssAntennaOn ? "ON" : "OFF" };
+  const char* names[] = { "Rate", "System", "Dynamic", "NMEA", "RF antenna" };
   cv.setFont(&fonts::Font0); cv.setTextSize(1);
 
   for (int i = 0; i < 5; i++) {
@@ -2062,12 +2068,21 @@ void drawGnssConfig() {
     cv.setTextColor(sel ? TFT_WHITE : TFT_LIGHTGREY, sel ? CARD_BG : TFT_BLACK);
     cv.drawString(names[i], 12, y + 8);
 
-    // L'état du commutateur RF LoRa est informatif : cette page ne peut
-    // jamais couper P0 et interrompre la voie de réception du SX1262.
-    cv.setTextDatum(middle_right);
-    cv.setTextColor((i == 4 && capLoraRfSwitchOn) || sel ? ACCENT : ICON_DIM,
-                    sel ? CARD_BG : TFT_BLACK);
-    cv.drawString(values[i], SW - 12, y + 8);
+    // RF antenna 开关绘制微型胶囊指示
+    if (i == 4) {
+      int swX = SW - 32, swY = y + 3, swW = 20, swH = 10;
+      if (gnssAntennaOn) {
+        cv.fillRoundRect(swX, swY, swW, swH, 5, ACCENT);
+        cv.fillCircle(swX + swW - 5, swY + 5, 4, TFT_BLACK);
+      } else {
+        cv.fillRoundRect(swX, swY, swW, swH, 5, DIM_BORDER);
+        cv.fillCircle(swX + 5, swY + 5, 4, TFT_DARKGREY);
+      }
+    } else {
+      cv.setTextDatum(middle_right);
+      cv.setTextColor(sel ? ACCENT : ICON_DIM, sel ? CARD_BG : TFT_BLACK);
+      cv.drawString(values[i], SW - 12, y + 8);
+    }
   }
 
   // 临时反馈消息优先显示在中间空余带；无消息时显示按键提示，完全避开底部页码点
