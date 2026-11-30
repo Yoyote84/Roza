@@ -2,10 +2,16 @@
 
 **Cible :** M5Stack Cardputer ADV / ESP32-S3FN8 / 8 Mo Flash / sans PSRAM  
 **Extension facultative :** M5Stack Cap LoRa-1262 (SX1262 + GNSS)  
-**Firmware CI de référence :** commit `48c5b5768c36ddc2c74ff92f6453a2a76f3a5c81`
+**Firmware CI de référence :** commit indiqué dans `BUILD_MANIFEST.json` du paquet installé
 **État initial :** préparation logicielle terminée ; validation sur appareil réel à effectuer.
 
 > Une compilation, un simulateur ou le script d'autodiagnostic ne prouvent pas qu'un périphérique physique fonctionne. Ne cocher une ligne « réussi » qu'après observation directe sur le Cardputer.
+
+## Identité matérielle de l'écran (correctif firmware)
+
+Le build ROZA cible exclusivement le M5Stack Cardputer ADV. Avec M5Unified/M5GFX 0.3.0, `-DBOARD_ID=24` fixe l'identité `board_M5CardputerADV` au démarrage et évite de dépendre de l'autodétection GPIO ou d'une ancienne identité enregistrée en NVS. `main.cpp` refuse désormais une compilation sans cette identité. Le test `tools/cardputer_display_config_test.py` vérifie le verrouillage avant la compilation CI.
+
+Ce réglage corrige le chemin de sélection du pilote ; il ne remplace pas l'essai sur l'écran réel. Après installation du nouveau paquet, vérifier que le message `ROZA - DEMARRAGE`, puis le menu VHS apparaissent.
 
 ## 1. Préparer l'installation sans perdre les données
 
