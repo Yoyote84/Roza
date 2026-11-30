@@ -64,7 +64,25 @@ jobs:
 
       - name: Install firmware libraries
         working-directory: firmware
-        run: pio pkg install -e cardputer-adv
+        shell: bash
+        run: |
+          # ESP8266Audio fetches Opus as a Git submodule from gitlab.xiph.org.
+          # Retry the whole PlatformIO install: a transient GitLab 502 otherwise
+          # aborts the firmware build before compilation even starts.
+          for attempt in 1 2 3 4; do
+            echo "PlatformIO dependency installation: attempt ${attempt}/4"
+            if pio pkg install -e cardputer-adv; then
+              echo "Firmware libraries installed successfully."
+              exit 0
+            fi
+            if [[ "${attempt}" -lt 4 ]]; then
+              wait_seconds=$((attempt * 15))
+              echo "::warning::Dependency installation failed; retrying in ${wait_seconds}s."
+              sleep "${wait_seconds}"
+            fi
+          done
+          echo "::error::PlatformIO dependency installation failed after 4 attempts."
+          exit 1
 
       - name: Prepare build-only secrets
         working-directory: firmware
