@@ -23,6 +23,8 @@ public:
   int PUT(const String&) { return 200; }
   int POST(const String&) { return 200; }
   int getSize() { return 0; }
+  // API Arduino-ESP32 : utilisée par http_json.h pour décrire les erreurs réseau.
+  static String errorToString(int) { return String("simulated network error"); }
   String getString() { return response_; }
   WiFiClient& getStream() { return stream_; }
   WiFiClient* getStreamPtr() { return &stream_; }
