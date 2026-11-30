@@ -66,9 +66,12 @@ jobs:
         working-directory: firmware
         shell: bash
         run: |
-          # ESP8266Audio fetches Opus as a Git submodule from gitlab.xiph.org.
-          # Retry the whole PlatformIO install: a transient GitLab 502 otherwise
-          # aborts the firmware build before compilation even starts.
+          # ESP8266Audio 2.4.3 pins Opus commit ab4e83598e7fc8b2ce82dc633a0fc0c452b629aa.
+          # That exact commit is present in the official xiph/opus GitHub mirror;
+          # redirect only this submodule URL so a GitLab 502 cannot block the build.
+          git config --global url."https://github.com/xiph/opus.git".insteadOf "https://gitlab.xiph.org/xiph/opus.git"
+
+          # Keep retries for transient failures elsewhere in the dependency graph.
           for attempt in 1 2 3 4; do
             echo "PlatformIO dependency installation: attempt ${attempt}/4"
             if pio pkg install -e cardputer-adv; then
