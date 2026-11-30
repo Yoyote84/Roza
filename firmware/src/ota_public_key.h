@@ -5,6 +5,6 @@
 // repository secret ROZA_OTA_SIGNING_KEY_PEM.
 static const char ROZA_OTA_PUBLIC_KEY_PEM[] =
     "-----BEGIN PUBLIC KEY-----\n"
-    "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwJ1pSHxAvO4+aCul4o42QOl70Xzu\n"
-    "P6AqLwAhmyvAoGNyXHX8lvrjTVPrk/Dxa3PcxUM/2CZmYLR9uZyA7zyHQA==\n"
+    "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEvqy9DqFj/vFEE5n3dC3bVOEGEu32\n"
+    "2XXilxPyv7TSAPhPzjYx/6QGvtYMXKcypHMnud4zQ1l89gVvfFM2Iu3y2g==\n"
     "-----END PUBLIC KEY-----\n";
