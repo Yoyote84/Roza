@@ -151,6 +151,9 @@ jobs:
           echo "::group::Memory sweep self-test"
           python tools/memsweep.py --selftest
           echo "::endgroup::"
+          echo "::group::Canvas memory recovery contract"
+          python tools/canvas_recovery_test.py
+          echo "::endgroup::"
           echo "::group::NimBLE static migration test"
           python tools/bt_nimble_static_test.py
           echo "::endgroup::"
