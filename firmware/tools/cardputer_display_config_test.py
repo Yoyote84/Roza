@@ -76,7 +76,7 @@ class CardputerDisplayConfigTest(unittest.TestCase):
 
     def test_cardputer_adv_flash_mode_is_explicitly_dio(self):
         config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
-        self.assertRegex(config, r"(?m)^board_build\\.flash_mode\\s*=\\s*dio\\s*$")
+        self.assertRegex(config, r"(?m)^board_build\.flash_mode\s*=\s*dio\s*$")
 
     def test_fixed_board_macro_matches_the_pinned_library_generation(self):
         config = (ROOT / "platformio.ini").read_text(encoding="utf-8")
