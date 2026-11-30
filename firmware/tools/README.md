@@ -14,6 +14,7 @@
 | `spec_analyze.py` | Acoustic analysis: processes ndjson from `spec_view.py`, computes noise baselines/tones/classifications/time cuts, exports text/JSON/PNG |
 | `rid_view.py` | Real-time drone Remote ID stream viewer; `--snapshot` continuously records latest state |
 | [`memsweep.py`](#memsweeppy--per-app-heap-delta-audit) | Cycles in and out of each app to measure net heap deltas and detect memory leaks; `--selftest` tests the tool without hardware |
+| [`cardputer_acceptance.py`](#cardputer_acceptancepy--physical-cardputer-acceptance) | Collects safe USB diagnostics, memory/battery/sensor observations and real-device screenshots; `--selftest` runs without hardware |
 | `irtest/` | IR encoder testbed: compiles `src/ir_proto.cpp` to decode mark/space pulse sequences back to bits, verifying timings and polarities. `cd tools/irtest && ./build.sh` |
 | `odidtest/` | Remote ID decoder testbed: compiles `src/odid.cpp` and feeds synthetic ODID packets to verify field offsets. `cd tools/odidtest && ./build.sh` |
 | [`powertest/`](powertest/README.md) | Battery / charging testbed: compiles `src/power.cpp`, validating charge/discharge curves and low-battery alerts. `cd tools/powertest && ./build.sh` |
@@ -26,6 +27,27 @@
 | [`calctest/`](calctest/README.md) | Calculator & unit conversion testbed: compiles `src/calc.cpp` and `src/conv.cpp`, running 107 assertions covering operator precedence, factorials, error handling, formatting, and unit conversion roundtrips |
 
 ---
+
+## cardputer_acceptance.py — Physical Cardputer Acceptance
+
+This is the stage-5 evidence collector for the M5Stack Cardputer ADV. It does not modify device storage or settings, flash firmware, install OTA, start Wi-Fi/BLE, or transmit LoRa/IR/RID packets. It reads serial diagnostics, briefly samples the integrated IMU and optional Cap GNSS stream, lists the SD root read-only, and captures PC MODE plus the ROZA home screen as PNG files.
+
+Install the only extra dependency:
+
+```bash
+python3 -m pip install pyserial
+```
+
+From the `firmware/` directory:
+
+```bash
+python3 tools/cardputer_acceptance.py --out roza-hardware-evidence
+python3 tools/cardputer_acceptance.py -p /dev/ttyACM0 --out roza-hardware-evidence
+python3 tools/cardputer_acceptance.py --skip-gnss --skip-imu
+python3 tools/cardputer_acceptance.py --selftest
+```
+
+The output folder contains `summary.json`, `serial.log`, `pc-mode.png`, and `roza-home.png`. SSID and local IP are masked in the serial log. Missing GNSS data is recorded, not silently counted as a pass: test the Cap outdoors with the LoRa antenna installed before powering the assembly. This collector deliberately does not start LoRa reception; follow [HARDWARE_VALIDATION_STEP5.md](../docs/HARDWARE_VALIDATION_STEP5.md) for the manual radio checks and the complete acceptance matrix.
 
 ## shot.py — Serial Screenshot
 
