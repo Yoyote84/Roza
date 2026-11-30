@@ -1095,13 +1095,8 @@ void setup() {
   digitalWrite(5, HIGH);
   bootMark("gpio5-ready");
 
-  // ROZA : Wi-Fi et Bluetooth désactivés par défaut au démarrage
-  // L'utilisateur peut les activer volontairement via l'interface paramètres.
-  // On les désactive ici pour respecter la politique "non négociable" de ROZA.
-  bootMark("wifi-shutdown-begin");
-  WiFi.disconnect(true);
-  WiFi.mode(WIFI_OFF);
-  bootMark("wifi-shutdown-done");
+  // La radio est désactivée après l'affichage du premier écran :
+  // une initialisation Wi-Fi ne doit jamais retarder ou masquer le diagnostic LCD.
   // M5Unified 0.2.20 ne fournit pas d'API M5.Bt. Le Bluetooth BLE
   // n'est initialisé que par bt.cpp lors d'une action explicite de l'utilisateur ;
   // ne pas appeler BLEDevice::init() au démarrage.
@@ -1181,6 +1176,15 @@ void setup() {
   M5.Display.setTextDatum(middle_center);
   M5.Display.setTextColor(ROZA_PAPER, ROZA_BG);
   M5.Display.drawString("ROZA - DEMARRAGE", SW / 2, SH / 2);
+  M5.Display.display();
+  bootMark("lcd-first-frame-visible");
+
+  // ROZA : Wi-Fi et Bluetooth désactivés par défaut au démarrage.
+  // Cette extinction intervient après l'initialisation et le premier rendu LCD.
+  bootMark("wifi-shutdown-begin");
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
+  bootMark("wifi-shutdown-done");
 
   ramMark("M5.begin");
 
