@@ -36,17 +36,20 @@ class CardputerDisplayConfigTest(unittest.TestCase):
             main,
         )
 
-    def test_runtime_checks_the_actual_lcd_and_retries_failed_init(self):
+    def test_runtime_checks_the_actual_lcd_after_m5_begin(self):
         main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
         self.assertIn("cfg.fallback_board = m5::board_t::board_M5CardputerADV;", main)
         self.assertIn("M5.Display.getFixedBoard()", main)
         self.assertIn("M5.Display.getBoard()", main)
         self.assertIn("M5.getDisplayCount()", main)
-        self.assertIn("const bool retryOk = M5.Display.init();", main)
-        self.assertIn("if (retryOk) M5.addDisplay(M5.Display);", main)
         self.assertIn('lcdReady ? "READY" : "FAILED"', main)
         self.assertIn('bootMark(lcdReady ? "display-ready" : "display-failed")', main)
         self.assertIn("M5.Display.setBrightness(255);", main)
+        begin = main.index("M5.begin(cfg);")
+        lcd_check = main.index("bool lcdReady =", begin)
+        self.assertLess(begin, lcd_check)
+        self.assertNotIn("M5.Display.init();", main)
+        self.assertNotIn("M5.addDisplay(M5.Display);", main)
 
     def test_fixed_board_m5_begin_precedes_display_drawing(self):
         main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
@@ -62,8 +65,7 @@ class CardputerDisplayConfigTest(unittest.TestCase):
         main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
         self.assertIn("neopixelWrite(21, r, g, b);", main)
         for marker in ('// 1 rouge : setup() atteint',
-                       '// 2 orange : juste avant le pilote LCD',
-                       '// 3 vert = pilote LCD initialisé',
+                       '// 2 orange : avant M5Unified',
                        '// 4 bleu : M5.begin() est revenu',
                        '// 5 cyan = écran enregistré dans M5Unified'):
             self.assertIn(marker, main)
