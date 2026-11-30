@@ -61,10 +61,9 @@ static bool gnssGeoidSeparation(double& sep) {
   if (ggaGeoidGP.isValid() && ggaGeoidGP.age() < 2500 && ggaGeoidGP.value()[0]) { sep = atof(ggaGeoidGP.value()); return true; }
   return false;
 }
-// 两件事必须分开记：IO 扩展芯片能不能通（硬件在不在），和天线现在开着没有（用户可切）。
-// 混成一个标志的话，用户在配置页关掉天线，其它页就会误报"init failed"，看着像硬件坏了。
-bool gnssIoOk = false;       // I2C 通得上 = Cap 模块存在
-bool capLoraRfSwitchOn = false;  // 有源天线供电当前状态
+// Séparer la disponibilité de l'expandeur I2C de l'état confirmé du commutateur RF SX1262.
+bool gnssIoOk = false;           // L'expandeur I2C du Cap répond et accepte la commande RF
+bool capLoraRfSwitchOn = false;  // P0 configuré avec succès à HIGH pour SX_ANT_SW
 static uint32_t gnssLastByteMs = 0;
 
 bool capEnableLoraRfSwitch() {
@@ -810,7 +809,7 @@ void gnssPoll() {
 }
 
 void gnssPrintDiag() {
-  Serial.printf("[gps] antenna=%d silent=%lums rxAvail=%d\n",
+  Serial.printf("[gps] loraRfSwitch=%d silent=%lums rxAvail=%d\n",
                 capLoraRfSwitchOn, (unsigned long)(millis() - gnssLastByteMs), GPSSerial.available());
   Serial.printf("[gps] chars=%lu sentences=%lu passedCk=%lu failedCk=%lu\n",
                 (unsigned long)gps.charsProcessed(), (unsigned long)gps.sentencesWithFix(),
@@ -1021,8 +1020,8 @@ static bool gnssHeader(const char* title, const char* extra = nullptr) {
     cv.drawString("Cap RF switch (I2C 0x43) unavailable", SW / 2, SH / 2);
     return false;
   }
-  // 天线是用户自己关的，只做提示，不挡页面。extra 占的就是这个位置（地图页的缩放档位），
-  // 那种页面让位给 extra——地图页不显示 RF OFF，配置页里那一行本来就写着 on/off。
+  // Si le commutateur SX1262 n'a pas pu être activé, l'avertissement reste informatif.
+  // La page carte réserve cette zone au niveau de zoom.
   if (!capLoraRfSwitchOn && !extra) {
     cv.setTextDatum(top_right); cv.setTextSize(1);
     cv.setTextColor(TFT_YELLOW, TFT_BLACK);

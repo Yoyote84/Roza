@@ -19,7 +19,7 @@ class CapRadioContracts(unittest.TestCase):
         header = read_source("gnss.h")
         self.assertIn("bool capEnableLoraRfSwitch()", gnss)
         self.assertIn("bitOn(IOEXP_ADDR, 0x05, 0x01, 100000)", gnss)
-        self.assertNotRegex(gnss, r"bitOff\\s*\\(\\s*IOEXP_ADDR\\s*,\\s*0x05")
+        self.assertNotRegex(gnss, r"bitOff\s*\(\s*IOEXP_ADDR\s*,\s*0x05")
         self.assertNotIn("gnssSetAntenna", gnss)
         self.assertNotIn("gnssAntennaOn", gnss)
         self.assertIn("bool capEnableLoraRfSwitch();", header)
@@ -32,7 +32,7 @@ class CapRadioContracts(unittest.TestCase):
         self.assertIn('"LORA RF OFF"', gnss)
         self.assertNotIn("RF ANTENNA POWER OFF", gnss)
         self.assertNotIn("Module cannot track without RF feed", gnss)
-        self.assertNotRegex(gnss, r"capLoraRfSwitchOn\\s*=\\s*!")
+        self.assertNotRegex(gnss, r"capLoraRfSwitchOn\s*=\s*!")
 
     def test_boot_diagnostic_uses_the_correct_hardware_name(self):
         main = read_source("main.cpp")
@@ -42,13 +42,13 @@ class CapRadioContracts(unittest.TestCase):
     def test_lora_driver_keeps_rf_switch_enabled_for_receive(self):
         lora = read_source("lora.cpp")
         self.assertIn("M5.In_I2C.bitOn(LORA_IOEXP_ADDR, 0x05, 0x01, 100000)", lora)
-        self.assertNotRegex(lora, r"bitOff\\s*\\(\\s*LORA_IOEXP_ADDR\\s*,\\s*0x05")
+        self.assertNotRegex(lora, r"bitOff\s*\(\s*LORA_IOEXP_ADDR\s*,\s*0x05")
         self.assertIn("radio.startReceive()", lora)
 
     def test_transmit_remains_disabled_in_default_firmware(self):
         config = read_source("config.h")
         lora = read_source("lora.cpp")
-        self.assertRegex(config, r"#define\\s+CFG_LORA_TX_ENABLED\\s+0")
+        self.assertRegex(config, r"#define\s+CFG_LORA_TX_ENABLED\s+0")
         tx = lora.split("static bool loraSendText", 1)[1].split("#endif", 1)[0]
         self.assertIn("#if !CFG_LORA_TX_ENABLED", tx)
         self.assertNotIn("radio.transmit(", tx.split("#else", 1)[0])
