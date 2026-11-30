@@ -21,6 +21,22 @@ Le mode de lecture Flash du build est également fixé explicitement à `dio`. L
 
 Ces protections logicielles ne prouvent pas à elles seules que le panneau physique est fonctionnel. Pour distinguer un blocage de démarrage d'un défaut LCD, il faut encore le rapport série réel ou un signal matériel de diagnostic.
 
+## Diagnostic du démarrage par la LED RGB
+
+Le firmware préinitialise désormais le panneau ST7789 avant le démarrage complet de M5Unified. Si le reste de M5Unified bloque ensuite sur l'I²C, l'audio ou un autre périphérique, le message LCD de préinitialisation doit rester visible.
+
+La LED RGB intégrée donne aussi la dernière étape atteinte. Elle partage l'alimentation du rétroéclairage sur GPIO38 ; le firmware ne force GPIO38 qu'avant la prise en charge du panneau par M5GFX, puis laisse M5GFX gérer le PWM.
+
+| Signal RGB | Signification |
+|---|---|
+| 1 clignotement rouge puis rouge fixe | setup() est entré ; blocage éventuel avant le LCD |
+| 2 clignotements orange puis orange fixe | juste avant l'initialisation LCD |
+| 3 clignotements verts puis vert fixe | M5.Display.init() a réussi |
+| 4 clignotements bleus puis bleu fixe | M5.begin() complet est revenu |
+| 5 clignotements cyan puis cyan fixe | l'écran est enregistré dans M5Unified ; initialisation LCD validée |
+
+La séquence est un témoin de progression, pas une preuve de fonctionnement de tous les périphériques. Noter la dernière couleur/clignotement observée. La LED peut ensuite être reprise par le mode RGB configuré dans ROZA.
+
 ## 1. Préparer l'installation sans perdre les données
 
 1. Vérifier que le paquet téléchargé correspond au commit attendu en lisant `BUILD_MANIFEST.json`. Vérifier les fichiers avec `sha256sum -c SHA256SUMS.txt`.
