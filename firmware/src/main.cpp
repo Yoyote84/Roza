@@ -1078,7 +1078,10 @@ void setup() {
   // Le port USB série doit être actif avant toute initialisation matérielle :
   // un blocage avant M5.begin() doit rester observable depuis le moniteur série.
   Serial.begin(115200);
-  delay(150);
+  // USB-CDC/JTAG natif : ne jamais laisser les traces de boot bloquer setup()
+  // si aucun moniteur ne lit le port (ou si l'hôte exerce une contre-pression).
+  Serial.setTxTimeoutMs(0);
+  delay(20);
   const auto bootMark = [](const char* stage) {
     Serial.printf("[boot-diag] %s | heap=%u | largest=%u\n",
                   stage,
