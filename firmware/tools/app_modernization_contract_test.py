@@ -4,8 +4,8 @@ from pathlib import Path
 import re
 import unittest
 
-ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / "src"
+FIRMWARE_ROOT = Path(__file__).resolve().parents[1]
+SRC = FIRMWARE_ROOT / "src"
 
 
 def source(name: str) -> str:
@@ -67,7 +67,7 @@ class AppModernizationContracts(unittest.TestCase):
         self.assertNotIn("FILE_WRITE", text)
 
     def test_fastled_is_pinned_to_the_reviewed_release(self):
-        ini = (ROOT / "platformio.ini").read_text(encoding="utf-8")
+        ini = (FIRMWARE_ROOT / "platformio.ini").read_text(encoding="utf-8")
         self.assertIn("fastled/FastLED@3.10.10", ini)
         self.assertNotIn("fastled/FastLED@3.10.3", ini)
 
