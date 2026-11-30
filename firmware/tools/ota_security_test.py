@@ -81,10 +81,17 @@ class OtaSecurityTests(unittest.TestCase):
 
     def test_partition_layout_keeps_nvs_and_has_two_slots(self):
         csv = (ROOT / "partitions_8MB.csv").read_text()
-        self.assertIn("nvs,       data, nvs,     0x9000,   0x5000", csv)
-        self.assertIn("otadata,   data, ota,     0xf000,   0x2000", csv)
-        self.assertIn("ota_0,     app,  ota_0,   0x20000,  0x3f0000", csv)
-        self.assertIn("ota_1,     app,  ota_1,  0x410000, 0x3f0000", csv)
+        # Normalize CSV whitespace so layout tests validate fields, not formatting.
+        rows = [tuple(field.strip() for field in line.split(","))
+                for line in csv.splitlines() if line and not line.startswith("#")]
+        expected = {
+            ("nvs", "data", "nvs", "0x9000", "0x5000"),
+            ("phy_init", "data", "phy", "0xe000", "0x1000"),
+            ("otadata", "data", "ota", "0xf000", "0x2000"),
+            ("ota_0", "app", "ota_0", "0x20000", "0x3f0000"),
+            ("ota_1", "app", "ota_1", "0x410000", "0x3f0000"),
+        }
+        self.assertTrue(expected.issubset(set(row[:5] for row in rows)))
         self.assertEqual(package.validate_partition_table(partition_table()), 0x3F0000)
 
     def test_embedded_public_key_is_valid_pem(self):
@@ -186,8 +193,9 @@ class OtaSecurityTests(unittest.TestCase):
         floor = source.split("static bool persistBuildFloor", 1)[1].split("static bool isNewer", 1)[0]
         self.assertIn('saveUInt("ota","highest",current)', floor)
         self.assertIn('loadUInt("ota","highest",0)', floor)
-        self.assertLess(floor.index('saveUInt("ota","highest",current)'),
-                        floor.index('highest=loadUInt("ota","highest",0)'))
+        # The watermark must be read before any conditional persistence attempt.
+        self.assertLess(floor.index('highest=loadUInt("ota","highest",0)'),
+                        floor.index('saveUInt("ota","highest",current)'))
         self.assertIn("if(!versionGuardReady)return false", source)
         boot = source.split("void otaConfirmBoot()", 1)[1]
         self.assertLess(boot.index("persistBuildFloor(current)"),
