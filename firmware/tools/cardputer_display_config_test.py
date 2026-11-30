@@ -48,18 +48,15 @@ class CardputerDisplayConfigTest(unittest.TestCase):
         self.assertIn('bootMark(lcdReady ? "display-ready" : "display-failed")', main)
         self.assertIn("M5.Display.setBrightness(255);", main)
 
-    def test_lcd_is_preinitialized_before_full_m5_stack(self):
+    def test_fixed_board_m5_begin_precedes_display_drawing(self):
         main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
-        detect = main.index(
-            "lcdDetect.fixed_board = m5::board_t::board_M5CardputerADV;"
-        )
-        preinit = main.index("const bool lcdPreinitOk = M5.Display.init();")
-        first_draw = main.index('M5.Display.drawString("ROZA LCD PRE-INIT OK"')
-        full_stack = main.index("M5.begin(cfg);")
-        self.assertLess(detect, preinit)
-        self.assertLess(preinit, first_draw)
-        self.assertLess(first_draw, full_stack)
-        self.assertIn("cfg.clear_display = !lcdPreinitOk;", main)
+        begin = main.index("M5.begin(cfg);")
+        rotation = main.index("M5.Display.setRotation(0);", begin)
+        first_lcd_draw = main.index('M5.Display.drawString("ROZA - DEMARRAGE"', begin)
+        self.assertLess(begin, rotation)
+        self.assertLess(rotation, first_lcd_draw)
+        self.assertIn("cfg.fallback_board = m5::board_t::board_M5CardputerADV;", main)
+        self.assertNotIn("const bool lcdPreinitOk = M5.Display.init();", main)
 
     def test_boot_led_stage_trace_is_present(self):
         main = (ROOT / "src" / "main.cpp").read_text(encoding="utf-8")
