@@ -33,6 +33,7 @@ static OtaManifest manifest{};
 static OtaState state=OTA_IDLE;
 static char message[88]="R : verifier une mise a jour";
 static bool manifestReady=false,restartRequested=false;
+static bool versionGuardReady=false;
 
 static void status(OtaState s,const char* text){
  state=s;snprintf(message,sizeof(message),"%s",text?text:"");
@@ -117,7 +118,18 @@ static bool fetchManifest(OtaManifest& m,char* err,size_t errSize){
  }
  return parseManifest(body,m,err,errSize);
 }
+static bool persistBuildFloor(uint32_t current){
+ uint32_t highest=loadUInt("ota","highest",0);
+ if(current>highest){
+  // The write API is void: read back NVS and fail closed if the watermark did not persist.
+  saveUInt("ota","highest",current);
+  highest=loadUInt("ota","highest",0);
+ }
+ versionGuardReady=highest>=current;
+ return versionGuardReady;
+}
 static bool isNewer(const OtaManifest& m){
+ if(!versionGuardReady)return false;
  const uint32_t stored=loadUInt("ota","highest",0);
  const uint32_t current=(uint32_t)ROZA_BUILD_NUMBER;
  return m.build>(stored>current?stored:current);
@@ -126,6 +138,7 @@ static void checkWorker(){
  bgFetchStatus("Verification signature OTA");
  char err[88]={0};OtaManifest candidate{};
  if(bgFetchCancelled()){status(OTA_ERROR,"Verification annulee");return;}
+ if(!versionGuardReady){status(OTA_ERROR,"Protection anti-rejeu NVS indisponible");return;}
  if(!fetchManifest(candidate,err,sizeof(err))){status(OTA_ERROR,err);return;}
  const esp_partition_t* target=esp_ota_get_next_update_partition(nullptr);
  if(!target||candidate.size>target->size){status(OTA_ERROR,"Slot OTA absent ou trop petit");return;}
@@ -137,6 +150,7 @@ static void checkWorker(){
 static void installWorker(){
  bgFetchStatus("Recontrole manifeste signe");
  char err[88]={0};OtaManifest fresh{};
+ if(!versionGuardReady){status(OTA_ERROR,"Protection anti-rejeu NVS indisponible");return;}
  if(!fetchManifest(fresh,err,sizeof(err))){status(OTA_ERROR,err);return;}
  if(!isNewer(fresh)||fresh.build!=manifest.build||fresh.size!=manifest.size||
     strcmp(fresh.sha256,manifest.sha256)!=0||strcmp(fresh.commit,manifest.commit)!=0){
@@ -218,19 +232,27 @@ void otaUpdate(){
 void otaConfirmBoot(){
  const esp_partition_t* running=esp_ota_get_running_partition();if(!running)return;
  esp_ota_img_states_t imageState;
- if(esp_ota_get_state_partition(running,&imageState)==ESP_OK&&imageState==ESP_OTA_IMG_PENDING_VERIFY){
+ const bool pending=(esp_ota_get_state_partition(running,&imageState)==ESP_OK&&imageState==ESP_OTA_IMG_PENDING_VERIFY);
+ if(pending){
   // L'écran est essentiel. SD, GNSS et SX1262 sont des modules optionnels.
   if(!canvasAvailable()||SW!=240||SH!=135){
    Serial.println("[ota] startup check failed; rolling back");Serial.flush();
    esp_ota_mark_app_invalid_rollback_and_reboot();return;
   }
+ }
+ const uint32_t current=(uint32_t)ROZA_BUILD_NUMBER;
+ if(!persistBuildFloor(current)){
+  Serial.println("[ota] NVS build watermark could not be verified; OTA disabled");
+  Serial.flush();status(OTA_ERROR,"Protection anti-rejeu NVS indisponible");
+  // A pending image is never accepted if its anti-replay watermark cannot be stored.
+  if(pending)esp_ota_mark_app_invalid_rollback_and_reboot();
+  return;
+ }
+ if(pending){
   const esp_err_t result=esp_ota_mark_app_valid_cancel_rollback();
   if(result!=ESP_OK){
-   Serial.printf("[ota] confirmation failed: %s\n",esp_err_to_name(result));Serial.flush();
+   Serial.printf("[ota] confirmation failed: %s\\n",esp_err_to_name(result));Serial.flush();
    esp_ota_mark_app_invalid_rollback_and_reboot();return;
   }
  }
- const uint32_t current=(uint32_t)ROZA_BUILD_NUMBER;
- const uint32_t highest=loadUInt("ota","highest",0);
- if(current>highest)saveUInt("ota","highest",current);
 }

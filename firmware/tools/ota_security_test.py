@@ -182,10 +182,22 @@ class OtaSecurityTests(unittest.TestCase):
 
     def test_build_number_is_monotonic_and_confirmation_records_it(self):
         source = (ROOT / "src" / "ota_update.cpp").read_text()
-        self.assertIn('m.build>(stored>current?stored:current)', source)
-        self.assertIn('saveUInt("ota","highest",current)', source)
-        self.assertIn('esp_ota_mark_app_valid_cancel_rollback()', source)
+        self.assertIn("static bool persistBuildFloor(uint32_t current)", source)
+        floor = source.split("static bool persistBuildFloor", 1)[1].split("static bool isNewer", 1)[0]
+        self.assertIn('saveUInt("ota","highest",current)', floor)
+        self.assertIn('loadUInt("ota","highest",0)', floor)
+        self.assertIn("if(!versionGuardReady)return false", source)
+        boot = source.split("void otaConfirmBoot()", 1)[1]
+        self.assertLess(boot.index("persistBuildFloor(current)"),
+                        boot.index("esp_ota_mark_app_valid_cancel_rollback()"))
         self.assertIn('esp_ota_mark_app_invalid_rollback_and_reboot()', source)
+
+    def test_firmware_and_signed_manifest_share_the_ci_build_number(self):
+        build_info = (ROOT / "tools" / "roza_build_info.py").read_text(encoding="utf-8")
+        workflow = (ROOT.parent / ".github" / "workflows" / "roza-web-viewer.yml").read_text(encoding="utf-8")
+        self.assertIn('os.environ.get("GITHUB_RUN_NUMBER"', build_info)
+        self.assertIn('--build-number "$GITHUB_RUN_NUMBER"', workflow)
+        self.assertIn('--commit "$GITHUB_SHA"', workflow)
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

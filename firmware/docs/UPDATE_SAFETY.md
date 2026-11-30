@@ -22,7 +22,8 @@ Le script de migration vérifie d'abord SHA256SUMS-migration.txt pour les quatre
 3. La cible, le schéma, l'URL autorisée, le numéro de build, la taille, le SHA Git et le SHA-256 sont contrôlés.
 4. Le build proposé doit être plus récent que le firmware courant et que le numéro le plus élevé confirmé en NVS.
 5. L'application est écrite dans le slot inactif. Update.setSHA256() et Update.end() contrôlent l'intégralité du binaire avant d'activer le nouvel emplacement.
-6. Au premier démarrage, le bootloader place l'application en attente de confirmation. ROZA ne la confirme qu'après le contrôle essentiel écran/canvas. Si elle redémarre ou perd l'alimentation avant confirmation, le bootloader doit revenir au slot précédent.
+6. Au premier démarrage, le bootloader place l'application en attente de confirmation. ROZA vérifie d'abord l'écran/canvas, puis écrit le numéro de build dans NVS et le relit pour confirmer sa persistance. Le slot n'est confirmé que si cette lecture correspond au build courant. En cas d'échec NVS, l'image en attente est rejetée et le retour arrière est demandé.
+7. Si l'application redémarre ou perd l'alimentation avant confirmation, le bootloader doit revenir au slot précédent. Le contrôle anti-rejeu bloque les vérifications OTA tant que le numéro de build courant n'a pas été confirmé dans NVS.
 
 Le rollback dépend de `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`, défini dans `firmware/sdkconfig.roza.defaults` (source versionnée distincte du `sdkconfig.defaults` généré par pioarduino) et transmis au build via `custom_sdkconfig`.
 
