@@ -26,6 +26,10 @@
 // main.cpp 只保留 setup()/loop()/render()/handleKey()/cleanupApp() 的顶层调度。
 // -----------------------------------------------------------------------------
 
+#if !defined(BOARD_ID) || (BOARD_ID != 24)
+#error "ROZA requires BOARD_ID=24 (M5CardputerADV) for the integrated LCD driver"
+#endif
+
 #include <M5Unified.h>
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include <WiFi.h>
