@@ -50,6 +50,8 @@ Cette migration initiale est une opération de flashage et doit être exécutée
 - [x] Run #234 (commit `82378da6a56cd462eba473d8b21d20c4fd54c4c2`) : compilation et contrôles précédents réussis ; les 8 tests du contrat de modernisation échouent uniquement parce que le script cherche `src/` et `platformio.ini` à la racine du dépôt. Les chemins ont été corrigés vers `firmware/src/` et `firmware/platformio.ini`.
 - [x] Le numéro de build utilisé à la compilation et dans le manifeste signé provient du même `GITHUB_RUN_NUMBER`; un test de contrat le vérifie.
 - [x] Le watermark anti-retour arrière NVS est désormais écrit et relu avant la confirmation du nouveau slot. Si la persistance échoue, l'OTA est bloquée et une image encore en attente est rejetée.
+- [x] La fiche de flash USB utilise maintenant les vrais noms de fichiers du workflow Actions : `ROZA-Cardputer-ADV-full-flash.bin` et `SHA256SUMS.txt`. Le checksum spécifique au kit de migration reste `SHA256SUMS-migration.txt`.
+
 
 - [x] Le stub `firmware/tools/gnsstest/stubs/HTTPClient.h` déclare maintenant `setReuse(bool)`, sans modifier `http_json.h` ni le comportement réseau du firmware.
 - [x] Le filtre de déclenchement du workflow web viewer surveille désormais `firmware/tools/**` et `firmware/docs/**`, afin que les bancs de test et leurs documents déclenchent la validation complète.

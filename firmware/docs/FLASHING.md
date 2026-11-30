@@ -31,10 +31,12 @@ Le script exige que tu saisisses MIGRATE-ROZA. Il efface seulement otadata (0xF0
 
 ## 2. Image complète USB
 
-Pour une installation neuve, une récupération ou un changement depuis un autre firmware :
-1. Vérifie SHA256SUMS-flash.txt.
-2. Flashe roza-cardputer-adv-8mb.bin à l'adresse 0x0000.
+Pour une installation neuve, une récupération ou un changement depuis un autre firmware, utilise l'artefact GitHub Actions `ROZA-Cardputer-ADV-<commit>` :
+1. Vérifie les sommes du paquet avec `sha256sum -c SHA256SUMS.txt`.
+2. Flashe `ROZA-Cardputer-ADV-full-flash.bin` à l'adresse `0x0000`.
 3. Cette image complète réinitialise les préférences NVS ; elle ne contient pas les fichiers de la microSD et ne la formate pas.
+
+Le fichier `SHA256SUMS.txt` est le manifeste de contrôle du paquet complet publié par le workflow. Pour la migration qui conserve NVS, le script utilise séparément `SHA256SUMS-migration.txt`.
 
 ## 3. Mode téléchargement Cardputer ADV
 
