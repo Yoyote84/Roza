@@ -21,7 +21,7 @@ require("FASTLED_RMT_BUILTIN_DRIVER" not in led,
 require("FASTLED_RMT5" in led and "RMT5" in led,
         "led.cpp must guard the required RMT5 backend")
 
-for legacy in (
+legacy_tokens = (
     '#include "driver/rmt.h"',
     "#include <driver/rmt.h>",
     "rmt_driver_install(",
@@ -30,8 +30,14 @@ for legacy in (
     "rmt_write_items(",
     "rmt_set_tx_carrier(",
     "rmt_register_tx_end_callback(",
-):
-    require(legacy not in ir_tx, f"legacy RMT API is forbidden in ir_tx.cpp: {legacy}")
+)
+for source in (ROOT / "src").rglob("*"):
+    if source.suffix not in {".c", ".cc", ".cpp", ".h", ".hpp"}:
+        continue
+    text = source.read_text(encoding="utf-8", errors="replace")
+    for legacy in legacy_tokens:
+        require(legacy not in text,
+                f"legacy RMT API is forbidden in firmware source: {source.relative_to(ROOT)}: {legacy}")
 
 for modern in (
     '#include "driver/rmt_tx.h"',
