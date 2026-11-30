@@ -1122,15 +1122,51 @@ void setup() {
   ramMark("boot");
 
   auto cfg = M5.config();
+  // La cible est fixe : ne pas laisser une ancienne identité NVS choisir un autre pilote LCD.
+  cfg.fallback_board = m5::board_t::board_M5CardputerADV;
+  cfg.clear_display = true;
   bootMark("m5-begin-call");
   M5.begin(cfg);
   bootMark("m5-begin-done");
   M5.Display.setRotation(0);
-  brightInit();                           // 从 NVS 恢复屏幕亮度偏好
-  M5.Display.setBrightness(brightVal());
+  brightInit();                           // Restaurer la préférence, mais tester d'abord le rétroéclairage à fond.
+  M5.Display.setBrightness(255);
   SW = M5.Display.width();
   SH = M5.Display.height();
-  bootMark("display-ready");
+
+  const auto logLcdState = [](const char* stage) {
+    Serial.printf("[lcd] %s fixed=%d board=%d size=%dx%d brightness=%u\\n",
+                  stage,
+                  (int)M5.Display.getFixedBoard(),
+                  (int)M5.Display.getBoard(),
+                  M5.Display.width(), M5.Display.height(),
+                  (unsigned)M5.Display.getBrightness());
+    Serial.flush();
+  };
+  logLcdState("after-m5-begin");
+
+  // M5Unified::begin() ne renvoie pas le résultat de Display.init().
+  // Si le pilote n'a pas adopté le panneau (board inconnu / taille incorrecte),
+  // faire une tentative explicite avant que le reste de ROZA ne suppose le LCD actif.
+  bool lcdReady = ((int)M5.Display.getFixedBoard() == 24)
+               && ((int)M5.Display.getBoard() == 24)
+               && (SW == 240) && (SH == 135);
+  if (!lcdReady) {
+    Serial.println("[lcd] initialisation non valide; tentative Display.init()");
+    const bool retryOk = M5.Display.init();
+    M5.Display.setRotation(0);
+    SW = M5.Display.width();
+    SH = M5.Display.height();
+    logLcdState(retryOk ? "retry-ok" : "retry-failed");
+    lcdReady = retryOk
+            && ((int)M5.Display.getFixedBoard() == 24)
+            && ((int)M5.Display.getBoard() == 24)
+            && (SW == 240) && (SH == 135);
+  }
+  Serial.printf("[lcd] result=%s expected=CardputerADV(24)/240x135\\n",
+                lcdReady ? "READY" : "FAILED");
+  Serial.flush();
+  bootMark(lcdReady ? "display-ready" : "display-failed");
 
   // Afficher immédiatement un état directement sur le LCD, sans dépendre de M5Canvas.
   M5.Display.fillScreen(ROZA_BG);
