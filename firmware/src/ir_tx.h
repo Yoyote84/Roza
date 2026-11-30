@@ -6,9 +6,9 @@
 // 软件打节拍必然被拉长，接收端解出来就是另一串比特，表现是"有时能用有时不行"。
 // RMT 是硬件定时的，发出去之后 CPU 干什么都不影响波形。
 //
-// ⚠️ 通道选择：ESP32-S3 有 4 个 RMT 发送通道，FastLED 驱动 SK6812 时会从低编号开始占，
-// 所以这里取 3 号，并且**只在 IR 页面开着的时候安装驱动**（进页面装、退页面卸），
-// 跟这个项目里别的抢硬件的 app 一个规矩。
+// ESP-IDF 5 RMT5 allocates channels dynamically. The IR application acquires
+// one TX channel only while open, then releases it on exit so FastLED can use
+// the remaining RMT resources without fixed-channel collisions.
 #pragma once
 #include "ir_proto.h"
 
