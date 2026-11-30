@@ -33,6 +33,7 @@
 #include <M5Unified.h>
 SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include <WiFi.h>
+#include <esp32-hal-rgb-led.h>
 #include <esp_wifi.h>
 #include <SD.h>
 #include <ctime>
@@ -1073,6 +1074,26 @@ void bootSelfTest() {
   termLogLine("ready"); termLogDraw(false); delay(600);
 }
 
+// Témoin de démarrage matériel : G38 alimente à la fois le rétroéclairage et
+// la LED RGB. G38 n'est forcé qu'avant l'initialisation M5GFX ; ensuite M5GFX
+// garde seul le contrôle PWM du rétroéclairage.
+static void rozaBootLedInit() {
+  pinMode(38, OUTPUT);
+  digitalWrite(38, HIGH);
+  delay(20);
+}
+
+static void rozaBootLedStage(uint8_t blinks, uint8_t r, uint8_t g, uint8_t b) {
+  for (uint8_t i = 0; i < blinks; ++i) {
+    neopixelWrite(21, r, g, b);
+    delay(140);
+    neopixelWrite(21, 0, 0, 0);
+    delay(140);
+  }
+  neopixelWrite(21, r, g, b);
+  delay(180);
+}
+
 // =============================================================================
 void setup() {
   // Le port USB série doit être actif avant toute initialisation matérielle :
@@ -1097,6 +1118,8 @@ void setup() {
   pinMode(5, OUTPUT);
   digitalWrite(5, HIGH);
   bootMark("gpio5-ready");
+  rozaBootLedInit();
+  rozaBootLedStage(1, 48, 0, 0);  // 1 rouge : setup() atteint
 
   // La radio est désactivée après l'affichage du premier écran :
   // une initialisation Wi-Fi ne doit jamais retarder ou masquer le diagnostic LCD.
@@ -1120,11 +1143,38 @@ void setup() {
   ramMark("boot");
 
   auto cfg = M5.config();
-  // La cible est fixe : ne pas laisser une ancienne identité NVS choisir un autre pilote LCD.
+  // Préinitialiser le LCD seul avant le reste de M5Unified. Ainsi, un blocage
+  // ultérieur sur I2C/audio ne laisse plus l'écran noir sans diagnostic visible.
   cfg.fallback_board = m5::board_t::board_M5CardputerADV;
-  cfg.clear_display = true;
+  m5gfx::detect_config_t lcdDetect{};
+  lcdDetect.fixed_board = m5::board_t::board_M5CardputerADV;
+  M5.Display.setDetectConfig(lcdDetect);
+  rozaBootLedStage(2, 48, 32, 0);  // 2 orange : juste avant le pilote LCD
+  bootMark("lcd-preinit-begin");
+  const bool lcdPreinitOk = M5.Display.init();
+  if (lcdPreinitOk) {
+    M5.Display.setRotation(0);      // M5GFX 0.3.0 : rotation 0 = paysage ADV
+    M5.Display.setBrightness(255);
+    SW = M5.Display.width();
+    SH = M5.Display.height();
+    M5.Display.fillScreen(ROZA_BG);
+    M5.Display.setFont(&fonts::Font0);
+    M5.Display.setTextSize(1);
+    M5.Display.setTextDatum(middle_center);
+    M5.Display.setTextColor(ROZA_PAPER, ROZA_BG);
+    M5.Display.drawString("ROZA LCD PRE-INIT OK", SW / 2, SH / 2);
+    M5.Display.display();
+  }
+  cfg.clear_display = !lcdPreinitOk;  // ne pas effacer l'écran si le pré-init a réussi
+  rozaBootLedStage(lcdPreinitOk ? 3 : 1,
+                   lcdPreinitOk ? 0 : 48,
+                   lcdPreinitOk ? 48 : 0,
+                   lcdPreinitOk ? 0 : 48); // 3 vert = pilote LCD initialisé
+  bootMark(lcdPreinitOk ? "lcd-preinit-ok" : "lcd-preinit-failed");
+
   bootMark("m5-begin-call");
   M5.begin(cfg);
+  rozaBootLedStage(4, 0, 0, 48);    // 4 bleu : M5.begin() est revenu
   bootMark("m5-begin-done");
   M5.Display.setRotation(0);
   brightInit();                           // Restaurer la préférence, mais tester d'abord le rétroéclairage à fond.
@@ -1171,6 +1221,10 @@ void setup() {
                 lcdReady ? "READY" : "FAILED");
   Serial.flush();
   bootMark(lcdReady ? "display-ready" : "display-failed");
+  rozaBootLedStage(lcdReady ? 5 : 1,
+                   lcdReady ? 0 : 48,
+                   lcdReady ? 40 : 0,
+                   lcdReady ? 40 : 48); // 5 cyan = écran enregistré dans M5Unified
 
   // Afficher immédiatement un état directement sur le LCD, sans dépendre de M5Canvas.
   M5.Display.fillScreen(ROZA_BG);
