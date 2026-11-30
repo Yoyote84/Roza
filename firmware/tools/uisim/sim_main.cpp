@@ -455,7 +455,7 @@ int main() {
   };
 
   simResponses.push_back({"/summary/", restampQuakes(slurpFile("../data/usgs_quakes.json"))});
-  simResponses.push_back({"..", slurpFile("../data/frankfurter_usdcny.json")});
+  simResponses.push_back({"..", slurpFile("../data/frankfurter_usdcny_v2.json")});
   simResponses.push_back({"quotedPrice", slurpFile("../data/okx_exchange_rate.json")});
   simResponses.push_back({"targetTc.json",       slurpFile("../data/jma_target.json")});
   simResponses.push_back({"specifications.json", slurpFile("../data/jma_specifications.json")});
@@ -546,15 +546,23 @@ int main() {
   shoot("out/okx.png",                drawOkx,       SCREEN_OKX);
 
   {
-    const int nested = fxPointCount();
+    const int v2 = fxPointCount();
+
+    simSetResponse("..", slurpFile("../data/frankfurter_usdcny.json"));
+    fxKey('r');
+    drawFx();
+    fxUpdate();
+    const int v1Nested = fxPointCount();
+
     simSetResponse("..", slurpFile("../data/frankfurter_usdcny_flat.json"));
     fxKey('r');
     drawFx();
     fxUpdate();
-    const int flat = fxPointCount();
-    const bool ok = (nested > 0 && nested == flat);
-    printf("fx: nested=%d flat=%d -> %s\n", nested, flat,
-           ok ? "ok" : "FAIL 两种形状解出的点数对不上");
+    const int v1Flat = fxPointCount();
+
+    const bool ok = (v2 > 0 && v2 == v1Nested && v1Nested == v1Flat);
+    printf("fx: v2=%d v1-nested=%d v1-flat=%d -> %s\\n",
+           v2, v1Nested, v1Flat, ok ? "ok" : "FAIL response-shape compatibility");
     if (!ok) selfTestFailed = true;
   }
 
