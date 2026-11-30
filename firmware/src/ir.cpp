@@ -415,9 +415,9 @@ void drawIr() {
     cv.setTextColor(TFT_WHITE);
     cv.drawString(statusMsg[0] ? statusMsg : "IR transmitter not ready", SW / 2, 50);
     cv.setTextColor(cv.color565(200, 150, 150));
-    cv.drawString("RMT Ch3 Collision (FastLED / RMT)", SW / 2, 66);
+    cv.drawString("RMT CHANNEL BUSY", SW / 2, 66);
     cv.setTextColor(TFT_DARKGREY);
-    cv.drawString("Check LED pin or restart device", SW / 2, 82);
+    cv.drawString("Check GPIO44 / RMT5 resources", SW / 2, 82);
     cv.setTextDatum(bottom_center); cv.setTextColor(TFT_DARKGREY);
     cv.drawString("` Menu", SW / 2, SH - 6);
     return;
@@ -589,7 +589,7 @@ void drawIr() {
     cv.fillRoundRect(4, 112, SW - 8, 10, 2, stBg);
     cv.setTextDatum(middle_left); cv.setTextSize(1);
     cv.setTextColor(cv.color565(75, 95, 115));
-    cv.drawString("TX: GPIO44 (RMT3)", 8, 117);
+    cv.drawString("TX: GPIO44 (RMT5)", 8, 117);
     cv.setTextDatum(middle_right);
     cv.setTextColor(cv.color565(65, 85, 105));
     cv.drawString("38kHz 33%", SW - 8, 117);
