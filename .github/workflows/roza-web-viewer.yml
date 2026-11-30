@@ -137,6 +137,9 @@ jobs:
           echo "::group::VHS identity and application preservation contracts"
           python tools/vhs_theme_contract_test.py
           echo "::endgroup::"
+          echo "::group::Stage-5 physical acceptance collector self-test"
+          python tools/cardputer_acceptance.py --selftest
+          echo "::endgroup::"
       - name: Assemble flashable Cardputer ADV images
         working-directory: firmware
         shell: bash
