@@ -87,6 +87,9 @@ jobs:
           echo "::endgroup::"
           echo "::group::Tests de sécurité OTA et signature"
           python tools/ota_security_test.py
+          echo "::group::Contrats matériels GNSS et LoRa (réception)"
+          python tools/cap_radio_contract_test.py
+          echo "::endgroup::"
           echo "::endgroup::"
 
       - name: Vérifier la génération des binaires

@@ -1,11 +1,13 @@
-// GNSS（Cap LoRa-1262 板载 ATGM336H GPS 模块，内置陶瓷天线）。
-// UART: ESP32 TX=GPIO13 -> 模块 GPS-RX ; ESP32 RX=GPIO15 <- 模块 GPS-TX，115200 8N1
-// 天线开关由 PI4IOE5V6408 IO 扩展芯片的 P0 控制，必须先拉高才能收到信号。
+// GNSS（Cap LoRa-1262 板载 ATGM336H-6N / AT6668，使用模块内置陶瓷天线）。
+// UART : ESP32 TX=GPIO13 -> GNSS-RX ; ESP32 RX=GPIO15 <- GNSS-TX，115200 8N1。
+// PI4IOE5V6408 的 P0 是 SX1262 的 SX_ANT_SW，必须保持高电平才能启用 LoRa RF 通路；
+// P0 不是 GNSS 天线电源开关。
 #pragma once
 #include "globals.h"
 
-extern bool gnssIoOk;        // IO 扩展芯片通得上 = Cap 模块存在
-extern bool gnssAntennaOn;   // 有源天线供电当前状态（配置页可切）
+extern bool gnssIoOk;             // L'extension I2C du Cap répond et la voie RF est pilotable
+extern bool capLoraRfSwitchOn;    // État confirmé du commutateur RF SX1262 (P0)
+bool capEnableLoraRfSwitch();     // Active uniquement P0=HIGH ; aucune commande de coupure
 
 bool gnssCapConnected();     // 节流探测 Cap 扩展模块 (0x43) 是否在位（支持热插拔）
 void gnssInit();
