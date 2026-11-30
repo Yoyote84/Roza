@@ -22,8 +22,8 @@ class VhsThemeContracts(unittest.TestCase):
             "ROZA_TEXT_DIM", "ROZA_ALERT",
         ):
             self.assertIn(token, theme)
-        self.assertIn("ROZA_OLIVE_LIGHT = ROZA_CYAN", theme)
-        self.assertIn("ROZA_OLIVE = ROZA_PINK", theme)
+        self.assertRegex(theme, r"ROZA_OLIVE_LIGHT\s*=\s*ROZA_CYAN")
+        self.assertRegex(theme, r"ROZA_OLIVE\s*=\s*ROZA_PINK")
 
     def test_boot_screen_uses_lightweight_vhs_rendering(self):
         ui = read(SRC / "ui_common.cpp")
