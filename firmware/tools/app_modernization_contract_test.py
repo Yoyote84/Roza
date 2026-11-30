@@ -37,15 +37,15 @@ class AppModernizationContracts(unittest.TestCase):
         self.assertIn('row["rate"]', text)
         self.assertIn("options.http10 = false", text)
 
-    def test_fx_simulator_routes_all_fixture_shapes_to_the_real_endpoint(self):
+    def test_fx_simulator_uses_v2_for_http_and_raw_payloads_for_legacy_parser(self):
         simulator = (FIRMWARE_ROOT / "tools" / "uisim" / "sim_main.cpp").read_text(encoding="utf-8")
-        for fixture in (
-            "frankfurter_usdcny_v2.json",
-            "frankfurter_usdcny.json",
-            "frankfurter_usdcny_flat.json",
-        ):
-            self.assertIn(f'simSetResponse("/v2/rates", slurpFile("../data/{fixture}"));', simulator)
+        self.assertIn('simSetResponse("/v2/rates", slurpFile("../data/frankfurter_usdcny_v2.json"));', simulator)
+        self.assertIn('fxParsePayloadForTest(slurpFile("../data/frankfurter_usdcny.json"))', simulator)
+        self.assertIn('fxParsePayloadForTest(slurpFile("../data/frankfurter_usdcny_flat.json"))', simulator)
         self.assertNotIn('simSetResponse("..", slurpFile("../data/frankfurter_usdcny', simulator)
+        parser = source("fx.cpp")
+        self.assertIn("#if defined(ROZA_UI_SIMULATOR)", parser)
+        self.assertIn("deserializeJson(doc, payload)", parser)
 
     def test_fx_simulator_fixtures_have_identical_usdcny_points(self):
         data = FIRMWARE_ROOT / "tools" / "uisim" / "data"

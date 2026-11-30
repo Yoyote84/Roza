@@ -24,6 +24,10 @@ void drawFxDays();    // 第2页：最近若干个交易日的收盘列表
 // 否则"照着 dump 的形状写了解析器却还是不工作"就成了新的谜题。
 void fxBuildUrl(char* out, size_t n);
 
-// 当前解出多少个数据点。给 tools/uisim 的自检用：它拿同一份数据的两种响应形状各跑一遍，
-// 要求解出的点数一致——解析器没对过真响应，这是唯一能钉住"形状容忍"的办法。
+// Current number of decoded points; used by the desktop UI simulator.
 int fxPointCount();
+
+#if defined(ROZA_UI_SIMULATOR)
+// Parse a raw JSON fixture without the production v2 transport filter.
+int fxParsePayloadForTest(const String& payload);
+#endif

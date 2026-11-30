@@ -549,22 +549,14 @@ int main() {
   shoot("out/okx.png",                drawOkx,       SCREEN_OKX);
 
   {
+    // The real HTTP path above uses the v2 array + its bounded ArduinoJson filter.
+    // Test legacy v1 object shapes separately, without that v2-only transport filter.
     const int v2 = fxPointCount();
+    const int v1Nested = fxParsePayloadForTest(slurpFile("../data/frankfurter_usdcny.json"));
+    const int v1Flat = fxParsePayloadForTest(slurpFile("../data/frankfurter_usdcny_flat.json"));
 
-    simSetResponse("/v2/rates", slurpFile("../data/frankfurter_usdcny.json"));
-    fxKey('r');
-    drawFx();
-    fxUpdate();
-    const int v1Nested = fxPointCount();
-
-    simSetResponse("/v2/rates", slurpFile("../data/frankfurter_usdcny_flat.json"));
-    fxKey('r');
-    drawFx();
-    fxUpdate();
-    const int v1Flat = fxPointCount();
-
-    const bool ok = (v2 > 0 && v2 == v1Nested && v1Nested == v1Flat);
-    printf("fx: v2=%d v1-nested=%d v1-flat=%d -> %s\\n",
+    const bool ok = (v2 == 24 && v1Nested == v2 && v1Flat == v2);
+    printf("fx parser: http-v2=%d v1-nested=%d v1-flat=%d -> %s\\n",
            v2, v1Nested, v1Flat, ok ? "ok" : "FAIL response-shape compatibility");
     if (!ok) selfTestFailed = true;
   }

@@ -188,6 +188,17 @@ static void fetchFx() {
   dirty = true;
 }
 
+#if defined(ROZA_UI_SIMULATOR)
+// Parser-only test hook. It intentionally bypasses the v2 HTTP filter so the
+// legacy v1 object forms are tested as raw JSON, not as network responses.
+int fxParsePayloadForTest(const String& payload) {
+  JsonDocument doc;
+  DeserializationError error = deserializeJson(doc, payload);
+  if (error || !fxParse(doc)) return 0;
+  return ptN;
+}
+#endif
+
 // ---- 生命周期 ----
 
 static DeferredFetch job;

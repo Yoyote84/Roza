@@ -90,7 +90,7 @@ done
 # （见 github.cpp 顶上那笔 NoMemory 的账）。桩里的 WiFiClient 因此继承了 Stream。
 # 顺带说一句：ArduinoJson 7.4.x 把 Printable 的转换器也挂在这个宏下面，所以
 # stubs/sim_arduino.h 里还得陪一份 Print/Printable，固件自己并不用它们。
-DEFS="-DLGFX_USE_V1 -DARDUINOJSON_ENABLE_ARDUINO_STRING=1 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=1"
+DEFS="-DLGFX_USE_V1 -DARDUINOJSON_ENABLE_ARDUINO_STRING=1 -DARDUINOJSON_ENABLE_ARDUINO_STREAM=1 -DROZA_UI_SIMULATOR=1"
 INC="-I stubs -I $GFX -I $AJSON -I $TINYGPS -I $SSH $SDL_CFLAGS"
 # stubs/mbedtls/version.h matches the API implemented by mbedtls_stub.cpp.
 
