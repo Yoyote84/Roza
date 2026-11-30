@@ -24,7 +24,7 @@ static constexpr uint16_t ROZA_ALERT     = 0xF28C; // #F05266 — alerte rouge
 
 // Compatibilité avec les écrans applicatifs existants : aucune application retirée.
 static constexpr uint16_t ROZA_OLIVE_DARK  = ROZA_LINE;
-static constexpr uint16_t ROZA_OLIVE       = ROZA_PINK;
+static constexpr uint16_t ROZA_OLIVE = ROZA_PINK;
 static constexpr uint16_t ROZA_OLIVE_LIGHT = ROZA_CYAN;
 static constexpr uint16_t ROZA_PAPER_DIM   = ROZA_TEXT_DIM;
 static constexpr uint16_t ROZA_BURGUNDY    = ROZA_ALERT;
