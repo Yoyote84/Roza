@@ -534,6 +534,9 @@ int main() {
   shoot("out/quake_3_scrolled.png",   drawQuake,     SCREEN_QUAKE);
 
   // ==================== FX & OKX ====================
+  // The simulator routes fake HTTP bodies by URL substring. Match the real
+  // Frankfurter endpoint so the first FX render exercises the current v2 API.
+  simSetResponse("/v2/rates", slurpFile("../data/frankfurter_usdcny_v2.json"));
   fxEnter();
   drawFx();
   fxUpdate();
@@ -548,13 +551,13 @@ int main() {
   {
     const int v2 = fxPointCount();
 
-    simSetResponse("..", slurpFile("../data/frankfurter_usdcny.json"));
+    simSetResponse("/v2/rates", slurpFile("../data/frankfurter_usdcny.json"));
     fxKey('r');
     drawFx();
     fxUpdate();
     const int v1Nested = fxPointCount();
 
-    simSetResponse("..", slurpFile("../data/frankfurter_usdcny_flat.json"));
+    simSetResponse("/v2/rates", slurpFile("../data/frankfurter_usdcny_flat.json"));
     fxKey('r');
     drawFx();
     fxUpdate();

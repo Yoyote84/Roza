@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Static contract checks for the stage-2 app and upstream refresh."""
 from pathlib import Path
+import json
 import re
 import unittest
 
@@ -35,6 +36,32 @@ class AppModernizationContracts(unittest.TestCase):
         self.assertIn('doc.as<JsonArray>()', text)
         self.assertIn('row["rate"]', text)
         self.assertIn("options.http10 = false", text)
+
+    def test_fx_simulator_routes_all_fixture_shapes_to_the_real_endpoint(self):
+        simulator = (FIRMWARE_ROOT / "tools" / "uisim" / "sim_main.cpp").read_text(encoding="utf-8")
+        for fixture in (
+            "frankfurter_usdcny_v2.json",
+            "frankfurter_usdcny.json",
+            "frankfurter_usdcny_flat.json",
+        ):
+            self.assertIn(f'simSetResponse("/v2/rates", slurpFile("../data/{fixture}"));', simulator)
+        self.assertNotIn('simSetResponse("..", slurpFile("../data/frankfurter_usdcny', simulator)
+
+    def test_fx_simulator_fixtures_have_identical_usdcny_points(self):
+        data = FIRMWARE_ROOT / "tools" / "uisim" / "data"
+        v2 = json.loads((data / "frankfurter_usdcny_v2.json").read_text(encoding="utf-8"))
+        nested = json.loads((data / "frankfurter_usdcny.json").read_text(encoding="utf-8"))
+        flat = json.loads((data / "frankfurter_usdcny_flat.json").read_text(encoding="utf-8"))
+        v2_points = {row["date"]: row["rate"] for row in v2}
+        nested_points = {date: value["CNY"] for date, value in nested["rates"].items()}
+        flat_points = nested["rates"] if isinstance(nested["rates"], dict) else {}
+        flat_points = {
+            date: value if isinstance(value, (int, float)) else value["CNY"]
+            for date, value in flat["rates"].items()
+        }
+        self.assertEqual(len(v2_points), 24)
+        self.assertEqual(v2_points, nested_points)
+        self.assertEqual(v2_points, flat_points)
 
     def test_okx_has_keyless_fallback_and_visible_attribution(self):
         text = source("okx.cpp")
