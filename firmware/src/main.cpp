@@ -1135,30 +1135,36 @@ void setup() {
   SH = M5.Display.height();
 
   const auto logLcdState = [](const char* stage) {
-    Serial.printf("[lcd] %s fixed=%d board=%d size=%dx%d brightness=%u\n",
+    Serial.printf("[lcd] %s fixed=%d board=%d displays=%u size=%dx%d brightness=%u\n",
                   stage,
                   (int)M5.Display.getFixedBoard(),
                   (int)M5.Display.getBoard(),
+                  (unsigned)M5.getDisplayCount(),
                   M5.Display.width(), M5.Display.height(),
                   (unsigned)M5.Display.getBrightness());
     Serial.flush();
   };
   logLcdState("after-m5-begin");
 
-  // M5Unified::begin() ne renvoie pas le résultat de Display.init().
-  // Si le pilote n'a pas adopté le panneau (board inconnu / taille incorrecte),
-  // faire une tentative explicite avant que le reste de ROZA ne suppose le LCD actif.
-  bool lcdReady = ((int)M5.Display.getFixedBoard() == 24)
+  // M5Unified::begin() ne renvoie pas le bool de Display.init() ; il ajoute
+  // M5.Display à sa liste uniquement si l'initialisation du panneau réussit.
+  bool lcdReady = (M5.getDisplayCount() > 0)
+               && ((int)M5.Display.getFixedBoard() == 24)
                && ((int)M5.Display.getBoard() == 24)
                && (SW == 240) && (SH == 135);
-  if (!lcdReady) {
-    Serial.println("[lcd] initialisation non valide; tentative Display.init()");
+  if (!lcdReady && M5.getDisplayCount() == 0
+                && M5.Display.getBoard() == m5::board_t::board_unknown) {
+    // Une détection qui n'a adopté aucun panneau peut être relancée sans réutiliser
+    // un objet panneau déjà déclaré initialisé.
+    Serial.println("[lcd] aucun panneau adopté; nouvelle tentative Display.init()");
     const bool retryOk = M5.Display.init();
+    if (retryOk) M5.addDisplay(M5.Display);
     M5.Display.setRotation(0);
+    M5.Display.setBrightness(255);
     SW = M5.Display.width();
     SH = M5.Display.height();
     logLcdState(retryOk ? "retry-ok" : "retry-failed");
-    lcdReady = retryOk
+    lcdReady = retryOk && (M5.getDisplayCount() > 0)
             && ((int)M5.Display.getFixedBoard() == 24)
             && ((int)M5.Display.getBoard() == 24)
             && (SW == 240) && (SH == 135);
