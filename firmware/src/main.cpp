@@ -365,7 +365,7 @@ void cleanupApp(Screen s) {
     case SCREEN_STOPWATCH:        stopwatchExit(); break;
     case SCREEN_CHAT:
     case SCREEN_CHAT_REPLY:       chatExit(); break;
-    case SCREEN_IR:               irExit(); break;      // 把 RMT 通道还回去（FastLED 也要用）
+    case SCREEN_IR:               irExit(); break;      // Libérer le canal TX RMT5 alloué dynamiquement
     case SCREEN_ROUTER:           routerExit(); break;   // 关掉常开的 /traffic 连接                           // 在途请求跑完后丢掉结果，别污染历史
     case SCREEN_SATS:             satsExit(); break;    // 释放卫星列表
     case SCREEN_FX:
