@@ -11,6 +11,7 @@ import json
 import re
 import struct
 import sys
+import tempfile
 import time
 import zlib
 from datetime import datetime, timezone
@@ -190,10 +191,17 @@ def run_selftest() -> None:
     assert "private network" not in redact(lines[2])
     assert rgb565_to_rgb(0xF800) == (255, 0, 0)
     assert rgb565_to_rgb(0x07E0) == (0, 255, 0)
+    assert SHOT_HEADER.fullmatch("[shot] 240x135")
+    assert SHOT_ROW.fullmatch("[shotrow] 0 F80007E0001F")
     for command in SAFE_SEQUENCE:
         upper = command.upper()
         assert not any(marker in upper for marker in FORBIDDEN_MARKERS), command
-    print("cardputer_acceptance self-test: 4 checks passed")
+    with tempfile.TemporaryDirectory() as tmp:
+        image = Path(tmp) / "probe.png"
+        write_png(image, [[(255, 0, 0), (0, 255, 0)]], 2, 1, scale=1)
+        data = image.read_bytes()
+        assert data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") and b"IEND" in data
+    print("cardputer_acceptance self-test: 6 checks passed")
 
 
 def main() -> int:
