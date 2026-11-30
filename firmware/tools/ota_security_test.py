@@ -186,6 +186,8 @@ class OtaSecurityTests(unittest.TestCase):
         floor = source.split("static bool persistBuildFloor", 1)[1].split("static bool isNewer", 1)[0]
         self.assertIn('saveUInt("ota","highest",current)', floor)
         self.assertIn('loadUInt("ota","highest",0)', floor)
+        self.assertLess(floor.index('saveUInt("ota","highest",current)'),
+                        floor.index('highest=loadUInt("ota","highest",0)'))
         self.assertIn("if(!versionGuardReady)return false", source)
         boot = source.split("void otaConfirmBoot()", 1)[1]
         self.assertLess(boot.index("persistBuildFloor(current)"),

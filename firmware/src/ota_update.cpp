@@ -251,7 +251,7 @@ void otaConfirmBoot(){
  if(pending){
   const esp_err_t result=esp_ota_mark_app_valid_cancel_rollback();
   if(result!=ESP_OK){
-   Serial.printf("[ota] confirmation failed: %s\\n",esp_err_to_name(result));Serial.flush();
+   Serial.printf("[ota] confirmation failed: %s\n",esp_err_to_name(result));Serial.flush();
    esp_ota_mark_app_invalid_rollback_and_reboot();return;
   }
  }
