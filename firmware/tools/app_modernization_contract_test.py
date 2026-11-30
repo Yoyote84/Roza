@@ -31,7 +31,7 @@ class AppModernizationContracts(unittest.TestCase):
         self.assertLess(wifi_off, warmup)
         self.assertLess(warmup, canvas)
         self.assertLess(canvas, wifi_start)
-        self.assertEqual(len(re.findall(r"^\\s*tlsCryptoWarmup\\(\\);\\s*$", setup, re.MULTILINE)), 1)
+        self.assertEqual(setup.count("tlsCryptoWarmup();"), 1)
         self.assertIn("void tlsCryptoWarmup()", source("tls_ca.cpp"))
 
     def test_http_transport_can_select_http11_and_bound_bodies(self):
