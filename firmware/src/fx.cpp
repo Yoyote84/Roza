@@ -62,30 +62,60 @@ static void ymd(char* out, size_t n, time_t t) {
   else                  snprintf(out, n, "1970-01-01");
 }
 
-// Frankfurter v2 renvoie un tableau de lignes {date, base, quote, rate}.
-// Ne garder que USD/CNY, ignorer les lignes incomplètes, puis trier les dates.
+// Frankfurter v2 /rates renvoie un tableau {date, base, quote, rate}.
+// Garder aussi la compatibilité v1 : rates peut contenir date -> {CNY: taux}
+// ou date -> taux. Le firmware utilise v2, mais ces deux formes restent utiles
+// pour les anciens caches et sont couvertes par le banc de tests du simulateur.
 static bool fxParse(JsonDocument& doc) {
-  JsonArray rates = doc.as<JsonArray>();
-  if (rates.isNull()) { errMsg = "expected Frankfurter v2 array"; return false; }
-
   if (!pts) pts = (FxPt*)malloc(sizeof(FxPt) * FX_MAX_PTS);
   if (!pts) { errMsg = "out of memory"; return false; }
 
   ptN = 0;
-  for (JsonObject row : rates) {
-    if (ptN >= FX_MAX_PTS) break;
-    const char* date = row["date"] | "";
-    const char* base = row["base"] | "";
-    const char* quote = row["quote"] | "";
-    const float value = row["rate"] | 0.0f;
-    if (strlen(date) != 10 || strcmp(base, "USD") != 0 ||
-        strcmp(quote, "CNY") != 0 || value <= 0.0f) continue;
-    strncpy(pts[ptN].date, date, sizeof(pts[ptN].date) - 1);
-    pts[ptN].date[sizeof(pts[ptN].date) - 1] = 0;
+  auto appendPoint = [&](const char* date, float value) {
+    if (!date || strlen(date) != 10 || value <= 0.0f || ptN >= FX_MAX_PTS) return;
+    memcpy(pts[ptN].date, date, 10);
+    pts[ptN].date[10] = 0;
     pts[ptN].rate = value;
     ptN++;
+  };
+
+  if (doc.is<JsonArray>()) {
+    JsonArray rates = doc.as<JsonArray>();
+    for (JsonObject row : rates) {
+      const char* date = row["date"] | "";
+      const char* base = row["base"] | "";
+      const char* quote = row["quote"] | "";
+      const float value = row["rate"] | 0.0f;
+      if (strcmp(base, "USD") != 0 || strcmp(quote, "CNY") != 0) continue;
+      appendPoint(date, value);
+    }
+  } else if (doc.is<JsonObject>()) {
+    JsonObject root = doc.as<JsonObject>();
+    const char* base = root["base"] | "";
+    JsonObject rates = root["rates"].as<JsonObject>();
+    if (strcmp(base, "USD") != 0 || rates.isNull()) {
+      errMsg = "expected Frankfurter v1 rates object";
+      return false;
+    }
+
+    for (JsonPair entry : rates) {
+      const char* date = entry.key().c_str();
+      JsonVariant value = entry.value();
+      float rate = 0.0f;
+      if (value.is<JsonObject>()) {
+        JsonObject quotes = value.as<JsonObject>();
+        rate = quotes["CNY"] | 0.0f;
+      } else {
+        rate = value | 0.0f;
+      }
+      appendPoint(date, rate);
+    }
+  } else {
+    errMsg = "expected Frankfurter v2 array or v1 rates object";
+    return false;
   }
-  if (ptN == 0) { errMsg = "Frankfurter v2 returned no USD/CNY rates"; return false; }
+
+  if (ptN == 0) { errMsg = "Frankfurter returned no USD/CNY rates"; return false; }
 
   for (int i = 1; i < ptN; i++) {
     FxPt k = pts[i];
