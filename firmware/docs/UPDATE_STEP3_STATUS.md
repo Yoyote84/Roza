@@ -55,14 +55,33 @@ Cette migration initiale est une opération de flashage et doit être exécutée
 
 - [x] Le stub `firmware/tools/gnsstest/stubs/HTTPClient.h` déclare maintenant `setReuse(bool)`, sans modifier `http_json.h` ni le comportement réseau du firmware.
 - [x] Le filtre de déclenchement du workflow web viewer surveille désormais `firmware/tools/**` et `firmware/docs/**`, afin que les bancs de test et leurs documents déclenchent la validation complète.
-- [ ] CI du commit courant : confirmer toutes les suites, le paquetage USB/A-B et le rendu du simulateur.
+- [x] CI verte après ajout du secret : run #46349555514, commit `563bea1e1149b17d9c710736912b3ec84eb88c11` (30 novembre 2026). Les deux jobs `Build firmware and render ROZA screens` et `Publish web viewer and firmware` sont terminés avec succès.
 - [x] Nouvelle paire de signature OTA ECDSA P-256 générée et vérifiée le 30 novembre 2026 ; seule la clé publique est versionnée dans `firmware/src/ota_public_key.h`. La clé privée est conservée hors dépôt et doit être enregistrée manuellement comme secret de dépôt `ROZA_OTA_SIGNING_KEY_PEM`.
 - [x] Le propriétaire confirme avoir créé le secret GitHub Repository Actions `ROZA_OTA_SIGNING_KEY_PEM` le 30 novembre 2026. Sa valeur reste inaccessible au connecteur ; seul le workflow postérieur à sa création peut confirmer que le secret est transmis et que la clé privée correspond à la clé publique embarquée.
-- [ ] CI postérieure à la création du secret : le run #246 a commencé avant cette confirmation et ne constitue pas une preuve. Le nouveau run doit afficher `Signed OTA manifest created`, produire `ota-manifest.json` et téléverser le paquet signé. L'absence du secret ou toute discordance de clé doit maintenant faire échouer le workflow.
+- [x] CI postérieure à la création du secret : run #46349555514 ; le secret est transmis (valeur masquée dans les logs), le manifeste signé du build 249 est généré, `ota-manifest.json` passe la vérification SHA-256, et le paquet firmware est téléversé (artefact `ROZA-Cardputer-ADV-563bea1e1149b17d9c710736912b3ec84eb88c11`).
 - [ ] Migration des appareils contenant l'ancienne clé publique : effectuer d'abord une installation USB du firmware contenant la nouvelle clé publique. Ces appareils ne peuvent pas accepter directement une signature de la nouvelle paire par OTA, car leur ancienne clé privée n'est pas disponible pour signer une mise à jour de transition.
 - [ ] Essai sur Cardputer ADV réel : migration USB, vérification, installation OTA, démarrage, retour arrière simulé si possible. À faire en étape 5.
 - [ ] Secure Boot et chiffrement flash : volontairement non activés automatiquement, car leur provisioning peut rendre la récupération difficile ou irréversible.
 
-## Conclusion
+## Résultat de clôture logicielle (30 novembre 2026)
 
-Le code OTA, les tests cryptographiques et le paquetage A/B sont intégrés. Le workflow échoue désormais explicitement si `ROZA_OTA_SIGNING_KEY_PEM` est absent ; le générateur refuse également toute clé privée qui ne correspond pas exactement à la clé publique embarquée. La clôture logicielle de l'étape 3 reste conditionnée à une CI postérieure à la création du secret et verte, avec génération de `ota-manifest.json`, téléversement du paquet signé, compilation, tests et rendu du simulateur. Les essais de migration, d'installation, de démarrage et de retour arrière sur le Cardputer ADV physique restent réservés à l'étape 5. Ne pas annoncer une OTA signée disponible avant vérification du manifeste publié.
+**Étape 3/5 — clôture logicielle validée.** Le run GitHub Actions #46349555514 est vert sur ses deux jobs et porte le commit `563bea1e1149b17d9c710736912b3ec84eb88c11`.
+
+Vérifications observées dans ce run :
+- Compilation PlatformIO Cardputer ADV réussie ; RAM statique 35,1 % (114 924 / 327 680 octets) et flash application 88,2 % (3 640 043 / 4 128 768 octets).
+- Suites de régression réussies ; la suite GNSS rapporte 129 tests, la suite JSON 149 tests, et les 18 tests de sécurité OTA sont verts.
+- Le manifeste OTA signé du build 249 a été généré ; `ROZA-OTA.bin` et `ota-manifest.json` passent les contrôles SHA-256 du paquet.
+- Le simulateur passe le contrôle FX : `http-v2=24 v1-nested=24 v1-flat=24`, puis le rendu des écrans termine avec succès.
+- Le paquet firmware est téléversé et le job de publication GitHub Pages termine avec succès.
+- Contrôle externe des fichiers publiés : `downloads/ota-manifest.json` et `downloads/BUILD_MANIFEST.json` sont accessibles ; ils correspondent au commit `563bea1e1149b17d9c710736912b3ec84eb88c11`, au build 249 et à la cible Cardputer ADV.
+
+Liens de livraison :
+- Workflow : https://github.com/Yoyote84/Roza/actions/runs/46349555514
+- Manifeste OTA signé : https://yoyote84.github.io/Roza/downloads/ota-manifest.json
+- Binaire OTA : https://yoyote84.github.io/Roza/downloads/ROZA-OTA.bin
+- Image USB complète : https://yoyote84.github.io/Roza/downloads/ROZA-Cardputer-ADV-full-flash.bin
+- Kit de migration : https://yoyote84.github.io/Roza/downloads/migration/
+
+**Limite restante, réservée à l'étape 5/5 :** aucune migration, installation, confirmation de démarrage ni simulation de rollback n'a encore été effectuée sur un Cardputer ADV physique. Les appareils qui embarquent l'ancienne clé publique doivent d'abord recevoir par USB le firmware qui contient la nouvelle clé publique. Secure Boot et le chiffrement flash restent volontairement non provisionnés automatiquement, car leur activation peut compliquer ou rendre irréversible la récupération.
+
+La clôture logicielle de l'étape 3 est donc acquise ; elle ne vaut pas validation matérielle OTA.
