@@ -4,7 +4,9 @@
 #include "player.h"
 #include "radio.h"
 #include <cmath>
-#define FASTLED_RMT_BUILTIN_DRIVER 1     // 用 ESP32 RMT 内置驱动（跟 Bruce 一致，减少 RMT 冲突）
+#if !defined(FASTLED_RMT5) || (FASTLED_RMT5 != 1)
+#error "ROZA requires FastLED RMT5 with Arduino-ESP32 3.x / ESP-IDF 5.x"
+#endif
 #define FASTLED_RMT_MAX_CHANNELS 1
 #include <FastLED.h>
 
