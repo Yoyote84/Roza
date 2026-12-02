@@ -12,6 +12,8 @@ APP_DESC_OFFSET = 24 + 8
 APP_DESC_MAGIC = 0xABCD5432
 PROJECT_NAME_OFFSET = APP_DESC_OFFSET + 48
 PROJECT_NAME_SIZE = 32
+MMU_PAGE_SIZE_OFFSET = APP_DESC_OFFSET + 180
+EXPECTED_MMU_PAGE_SIZE_LOG2 = 16  # Cardputer ADV / ESP32-S3: 64 KiB
 EXPECTED_PROJECT_NAME = "ROZA-ADV"
 
 
@@ -43,6 +45,11 @@ def main() -> None:
     if project_name != EXPECTED_PROJECT_NAME:
         raise SystemExit(
             f"FAIL: project_name={project_name!r}, expected {EXPECTED_PROJECT_NAME!r}"
+        )
+    mmu_page_size_log2 = data[MMU_PAGE_SIZE_OFFSET]
+    if mmu_page_size_log2 != EXPECTED_MMU_PAGE_SIZE_LOG2:
+        raise SystemExit(
+            f"FAIL: MMU page size log2={mmu_page_size_log2}, expected {EXPECTED_MMU_PAGE_SIZE_LOG2}"
         )
     print(
         f"PASS: {args.image} is ESP32-S3 and carries "
