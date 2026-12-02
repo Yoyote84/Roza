@@ -104,7 +104,7 @@ def main()->None:
   "Cible : Cardputer ADV / ESP32-S3FN8 / 8 MiB / sans PSRAM\n"
   "L'ancienne table factory unique ne permet pas l'OTA : migration USB obligatoire une fois.\n"
   "Le script exige une confirmation et ne fait PAS de chip erase.\n"
-  "Il efface uniquement otadata (0xF000..0x10FFF), puis écrit bootloader, table et OTA_0.\n"
+  "Il efface otadata (0xF000..0x10FFF) et AppState (0x7E0000..0x7FFFFF), puis écrit bootloader, table et OTA_0.\n"
   "NVS reste à 0x9000/0x5000 et PHY à 0xE000/0x1000 ; la microSD n'est jamais touchée.\n"
   f"OTA_0 : 0x{APP_OFFSET:05x}, taille 0x{capacity:x}; OTA_1 : 0x400000, taille 0x{capacity:x}.\n"
   "AppState NVS : 0x7E0000/0x20000 ; initialisée au premier démarrage.\n"
