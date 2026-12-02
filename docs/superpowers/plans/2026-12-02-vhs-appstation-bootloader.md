@@ -111,5 +111,5 @@
 - `python firmware/tools/package_flash_test.py`
 - `python firmware/tools/ota_security_test.py`
 - `platformio run -e cardputer-adv`
-- ESP-IDF container: `idf.py set-target esp32s3 && idf.py build`
+- PlatformIO bootloader: `pio run -d firmware/bootloader -e bootloader`
 - Bootloader size: `test "$(stat -c%s bootloader/build/bootloader/bootloader.bin)" -le 32768`
