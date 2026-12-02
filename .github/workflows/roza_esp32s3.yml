@@ -125,7 +125,8 @@ jobs:
 
       - name: Tester la politique de démarrage AppStation
         run: |
-          g++ -std=c++17 -Wall -Wextra -Werror bootloader/bootloader_components/main/appstation_boot_policy.c tools/appstation_boot_policy_test.cpp -o /tmp/roza-appstation-boot-policy
+          gcc -std=c11 -Wall -Wextra -Werror -c bootloader/bootloader_components/main/appstation_boot_policy.c -o /tmp/roza-appstation-boot-policy.o
+          g++ -std=c++17 -Wall -Wextra -Werror /tmp/roza-appstation-boot-policy.o tools/appstation_boot_policy_test.cpp -o /tmp/roza-appstation-boot-policy
           /tmp/roza-appstation-boot-policy
 
       - name: Tester les garde-fous de paquetage
