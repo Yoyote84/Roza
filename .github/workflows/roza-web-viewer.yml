@@ -260,6 +260,7 @@ jobs:
             --output "$PACKAGE/ROZA-Cardputer-ADV-full-flash.bin" \
             --flash-mode keep \
             --flash-size 8MB \
+            --pad-to-size 8MB \
             0x0 "$BUILD/bootloader.bin" \
             0x8000 "$BUILD/partitions.bin" \
             0x20000 "$BUILD/firmware.bin"
