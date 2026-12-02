@@ -40,9 +40,9 @@ class AppStationBootPolicyTests(unittest.TestCase):
         result = select_boot_target(self.record, ResetCause.SOFTWARE, True, False)
         self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
 
-    def test_missing_roza_uses_valid_third_party_as_last_resort(self):
+    def test_missing_roza_enters_recovery_even_if_third_party_exists(self):
         result = select_boot_target(self.record, ResetCause.POWER_ON, False, True)
-        self.assertEqual((result.target, result.slot), (Target.THIRD_PARTY, 1))
+        self.assertEqual((result.target, result.slot), (Target.RECOVERY, None))
 
     def test_no_valid_image_enters_recovery(self):
         result = select_boot_target(self.record, ResetCause.POWER_ON, False, False)
