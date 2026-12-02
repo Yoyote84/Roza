@@ -1,10 +1,11 @@
 /*
- * Experimental РO3А VHS AppStation boot selector.
- *
- * Based on Espressif ESP-IDF v5.5.6's bootloader_multiboot example and stock
- * bootloader_start.c. Keep this isolated: it is not the active ROZA bootloader.
- *
+ * SPDX-FileCopyrightText: 2015-2024 Espressif Systems (Shanghai) CO LTD
  * SPDX-License-Identifier: Apache-2.0
+ *
+ * РO3А VHS AppStation experimental boot selector.
+ * Based on ESP-IDF v5.5.6 bootloader_start.c and bootloader_multiboot.
+ * The AppStation boot-selection and otadata persistence logic are project changes.
+ * Keep this isolated: it is not the active ROZA bootloader.
  */
 #include <stdbool.h>
 #include <inttypes.h>
