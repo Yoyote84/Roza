@@ -33,12 +33,13 @@ def partition_table() -> bytes:
         (1, 2, 0x9000, 0x5000, "nvs"),
         (1, 1, 0xE000, 0x1000, "phy_init"),
         (1, 0, 0xF000, 0x2000, "otadata"),
-        (0, 0x10, 0x20000, 0x3F0000, "ota_0"),
-        (0, 0x11, 0x410000, 0x3F0000, "ota_1"),
+        (0, 0x10, 0x20000, 0x3E0000, "ota_0"),
+        (0, 0x11, 0x400000, 0x3E0000, "ota_1"),
+        (1, 2, 0x7E0000, 0x20000, "appstate"),
     ]
     return b"".join(struct.pack("<HBBII16sI", 0x50AA, t, st, off, size,
                                 name.encode().ljust(16, b"\0"), 0)
-                    for t, st, off, size, name in rows) + b"\xff" * (0x1000 - 160)
+                    for t, st, off, size, name in rows) + b"\xff" * (0x1000 - 32 * len(rows))
 
 class OtaSecurityTests(unittest.TestCase):
     def test_signing_key_must_match_embedded_public_key(self):
@@ -88,11 +89,12 @@ class OtaSecurityTests(unittest.TestCase):
             ("nvs", "data", "nvs", "0x9000", "0x5000"),
             ("phy_init", "data", "phy", "0xe000", "0x1000"),
             ("otadata", "data", "ota", "0xf000", "0x2000"),
-            ("ota_0", "app", "ota_0", "0x20000", "0x3f0000"),
-            ("ota_1", "app", "ota_1", "0x410000", "0x3f0000"),
+            ("ota_0", "app", "ota_0", "0x20000", "0x3e0000"),
+            ("ota_1", "app", "ota_1", "0x400000", "0x3e0000"),
+            ("appstate", "data", "nvs", "0x7e0000", "0x20000"),
         }
         self.assertTrue(expected.issubset(set(row[:5] for row in rows)))
-        self.assertEqual(package.validate_partition_table(partition_table()), 0x3F0000)
+        self.assertEqual(package.validate_partition_table(partition_table()), 0x3E0000)
 
     def test_embedded_public_key_is_valid_pem(self):
         import re
@@ -142,7 +144,7 @@ class OtaSecurityTests(unittest.TestCase):
         source = (ROOT / "src" / "ota_update.cpp").read_text()
         self.assertIn('strcmp(url,FIRMWARE_URL)!=0', source)
         self.assertIn('!verifySignature(m)', source)
-        self.assertIn('m.size>0x3F0000UL', source)
+        self.assertIn('m.size>0x3E0000UL', source)
         self.assertIn('m.size<4096', source)
         self.assertIn('hexValue(commit,40)', source)
         self.assertIn('hexValue(digest,64)', source)
