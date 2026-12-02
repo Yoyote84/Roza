@@ -12,6 +12,7 @@
 #include "esp_log.h"
 #include "esp_rom_sys.h"
 #include "esp_rom_caps.h"
+#include "soc/reset_reasons.h"
 #include "bootloader_init.h"
 #include "bootloader_utility.h"
 #include "bootloader_common.h"
@@ -52,7 +53,7 @@ static bool appstation_is_roza_manager(const esp_partition_pos_t *partition)
 
 static appstation_reset_kind_t appstation_reset_kind(void)
 {
-    const RESET_REASON reason = esp_rom_get_reset_reason(0);
+    const soc_reset_reason_t reason = esp_rom_get_reset_reason(0);
 
     if (reason == RESET_REASON_CHIP_POWER_ON) {
         return APPSTATION_RESET_POWER_ON;
