@@ -48,7 +48,8 @@ def main() -> None:
     assert "appstation_persist_manager_selection" in bootloader
     assert "bootloader_common_read_otadata" in bootloader
     assert "bootloader_common_ota_select_crc" in bootloader
-    assert "bootloader_flash_erase_sector" in bootloader and "bootloader_flash_write" in bootloader\n    assert "bootloader_flash_read" in bootloader
+    assert "bootloader_flash_erase_sector" in bootloader and "bootloader_flash_write" in bootloader
+    assert "bootloader_flash_read" in bootloader
     assert "esp_efuse_is_flash_encryption_enabled()" in bootloader
     assert "appstation_calculate_ota_selection" in policy
     assert "bootloader_utility_load_boot_image_from_deep_sleep" in bootloader
