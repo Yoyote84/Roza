@@ -31,6 +31,7 @@ class Target(str, Enum):
 
 @dataclass(frozen=True)
 class BootRecord:
+    """Logical test record only; slot numbers are not mapped to current flash partitions."""
     valid: bool
     mode: Mode
     roza_slot: int
