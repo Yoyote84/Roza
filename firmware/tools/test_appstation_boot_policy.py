@@ -10,10 +10,10 @@ class AppStationBootPolicyTests(unittest.TestCase):
     def setUp(self):
         self.record = BootRecord(True, Mode.THIRD_PARTY, 0, 1)
 
-    def test_invalid_marker_never_selects_third_party(self):
+    def test_invalid_marker_enters_recovery_even_when_images_are_valid(self):
         record = BootRecord(False, Mode.THIRD_PARTY, 0, 1)
         result = select_boot_target(record, ResetCause.SOFTWARE, True, True)
-        self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
+        self.assertEqual((result.target, result.slot), (Target.RECOVERY, None))
 
     def test_manager_mode_selects_roza(self):
         record = BootRecord(True, Mode.ROZA, 0, 1)
