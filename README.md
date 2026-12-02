@@ -21,7 +21,7 @@ cd firmware
 pio run -e cardputer-adv
 ```
 
-La configuration cible un ESP32-S3 avec 8 Mo de Flash. La table `firmware/partitions_8MB.csv` réserve deux slots applicatifs A/B de `0x3F0000` octets, plus `otadata`, afin de permettre l'installation sur le slot inactif et le retour arrière. Une ancienne installation ROZA à partition `factory` unique nécessite une migration USB unique vers cette table avant la première OTA. Le kit de migration vérifié conserve NVS et PHY et ne touche pas à la microSD ; l'image complète de flash USB, elle, réinitialise les réglages NVS. La taille réelle du binaire et la mémoire disponible doivent être contrôlées à chaque compilation.
+La configuration cible un ESP32-S3 avec 8 Mo de Flash. La table `firmware/partitions_8MB.csv` réserve deux slots applicatifs A/B de `0x3E0000` octets, plus `otadata` et une partition NVS AppState de `0x20000` octets à `0x7E0000`, afin de permettre l'installation sur le slot inactif et le retour arrière. Une ancienne installation ROZA à partition `factory` unique nécessite une migration USB unique vers cette table avant la première OTA. Le kit de migration vérifié conserve NVS et PHY et ne touche pas à la microSD ; l'image complète de flash USB, elle, réinitialise les réglages NVS. La taille réelle du binaire et la mémoire disponible doivent être contrôlées à chaque compilation.
 
 ## Compilation continue
 
