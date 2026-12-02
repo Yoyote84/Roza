@@ -72,7 +72,7 @@ static bool parseManifest(const String& body,OtaManifest& m,char* err,size_t err
  m.build=doc["build"]|0U;m.size=doc["size"]|0U;
  const char* commit=doc["commit"]|"";const char* digest=doc["sha256"]|"";
  const char* url=doc["url"]|"";const char* sig=doc["signature"]|"";
- if(!m.build||m.size<4096||m.size>0x3F0000UL||!hexValue(commit,40)||
+ if(!m.build||m.size<4096||m.size>0x3E0000UL||!hexValue(commit,40)||
     !hexValue(digest,64)||strcmp(url,FIRMWARE_URL)!=0||!sig[0]||
     strlen(sig)>=sizeof(m.signature)){
   snprintf(err,errSize,"Champs du manifeste invalides");return false;
