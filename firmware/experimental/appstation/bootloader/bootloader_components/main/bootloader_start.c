@@ -73,15 +73,18 @@ static int appstation_select_partition(const bootloader_state_t *bs)
     // On a software/watchdog/USB reset, let the selected third-party firmware
     // restart normally. A valid deep-sleep resume is attempted above before
     // this function is reached.
-    if (reset_kind != APPSTATION_RESET_POWER_ON || selected < 0 ||
-        (uint32_t)selected >= bs->app_count) {
+    if (reset_kind != APPSTATION_RESET_POWER_ON ||
+        selected == INVALID_INDEX || selected == TEST_APP_INDEX ||
+        (selected == FACTORY_INDEX && bs->factory.offset != 0)) {
         return selected;
     }
 
     // Keep an OTA-selected ROZA image as the selected image. This is important
     // for NEW/PENDING_VERIFY: ROZA must get its first-boot check and retain
     // ESP-IDF's rollback behavior if it resets before confirmation.
-    const bool selected_is_roza = appstation_is_roza_manager(&bs->ota[selected]);
+    const bool selected_is_roza =
+        selected >= 0 && (uint32_t)selected < bs->app_count &&
+        appstation_is_roza_manager(&bs->ota[selected]);
     if (selected_is_roza) {
         ESP_LOGI(TAG, "Power-on: selected slot %d is РO3А; preserving OTA selection", selected);
         return appstation_choose_boot_index(reset_kind, selected, true, selected, 1);
