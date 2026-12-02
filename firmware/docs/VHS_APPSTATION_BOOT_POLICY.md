@@ -18,6 +18,7 @@ La microSD peut stocker les fichiers `.bin`, mais le second-stage bootloader ESP
 
 **Conséquence : l'installation et le démarrage de vrais firmwares tiers sont bloqués tant que le partitionnement et la stratégie OTA ne sont pas redessinés.** Le test hôte ajouté vérifie que la table ne présente pas de slot tiers libre. La suite comprend maintenant 10 tests.
 
+## Références techniques vérifiées
 
 - РO3А est construit avec pioarduino 55.03.313, Arduino-ESP32 3.3.13 et ESP-IDF 5.5.6 ; Flash DIO 8 Mo ; rollback activé.
 - Le bootloader ESP-IDF sélectionne une application selon la table et `otadata`. Le rollback A/B transforme une image `NEW` en `PENDING_VERIFY` ; si elle redémarre avant confirmation, elle est marquée `ABORTED` et le slot précédent est sélectionné.
@@ -59,7 +60,7 @@ Exécuter depuis le répertoire `firmware` (comme dans la CI) :
 python3 -m unittest -v tools.test_appstation_boot_policy
 ```
 
-La suite couvre 10 tests : marqueur invalide, mode gestionnaire, redémarrage logiciel, reprise après deep sleep, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images.
+La suite couvre 10 tests : 9 scénarios de politique (marqueur invalide, mode gestionnaire, redémarrage logiciel, reprise après deep sleep, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images) et 1 vérification de la table physique confirmant l'absence de slot tiers.
 
 ## Limites non résolues — aucun flash autorisé
 
