@@ -59,7 +59,7 @@ static inline bool appstation_calculate_ota_selection(
     uint32_t *next_ota_sequence,
     int *destination_entry_index)
 {
-    if (next_ota_sequence == NULL || destination_entry_index == NULL ||
+    if (!next_ota_sequence || !destination_entry_index ||
         app_count == 0 || target_slot_index >= app_count ||
         active_entry_index < -1 || active_entry_index > 1) {
         return false;
