@@ -88,6 +88,9 @@ jobs:
           echo "::group::Tests de sécurité OTA et signature"
           python tools/ota_security_test.py
           echo "::endgroup::"
+          echo "::group::Tests de la politique de démarrage VHS AppStation (modèle hôte uniquement)"
+          python -m unittest -v tools/test_appstation_boot_policy.py
+          echo "::endgroup::"
           echo "::group::Contrats de thème VHS et préservation des applications"
           python tools/vhs_theme_contract_test.py
           echo "::endgroup::"
