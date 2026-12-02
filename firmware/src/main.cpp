@@ -91,6 +91,7 @@ SET_LOOP_TASK_STACK_SIZE(12 * 1024);
 #include "router.h"
 #include "github.h"
 #include "app_store.h"
+#include "appstation_state.h"
 #include "ssh_app.h"
 #include "hash_oven.h"
 #include "pcmode.h"
@@ -1103,6 +1104,7 @@ void setup() {
   // si aucun moniteur ne lit le port (ou si l'hôte exerce une contre-pression).
   Serial.setTxTimeoutMs(0);
   delay(20);
+  if (!appstationInit()) Serial.println("[appstation] appstate partition unavailable; native launch disabled");
   const auto bootMark = [](const char* stage) {
     Serial.printf("[boot-diag] %s | heap=%u | largest=%u\n",
                   stage,
@@ -1292,6 +1294,7 @@ void setup() {
 
   bootSelfTest();                        // 开机自检：屏上打硬件检测日志（动画之后、联网之前）
   otaConfirmBoot();                       // Confirm pending OTA only after startup self-test.
+  if (!appstationClearLaunchIfRunningRoza()) Serial.println("[appstation] recovery marker cleanup deferred");
   bootMark("post-complete");
   ramMark("selftest");
 
