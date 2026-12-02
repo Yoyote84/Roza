@@ -46,7 +46,7 @@ class BootDecision:
 
 def select_boot_target(record: BootRecord, reset: ResetCause,
                        roza_slot_valid: bool, third_party_slot_valid: bool) -> BootDecision:
-    """Fail closed: only a clean software reset may continue a third-party image.
+    """Fail closed while allowing a controlled app restart or deep-sleep resume.
 
     An invalid record cannot supply a trusted slot number. Recovery is therefore
     selected instead of dereferencing either slot stored in that record.
@@ -62,8 +62,14 @@ def select_boot_target(record: BootRecord, reset: ResetCause,
         return BootDecision(Target.ROZA, record.roza_slot, "manager_mode")
 
     if record.mode == Mode.THIRD_PARTY:
-        if reset == ResetCause.SOFTWARE and third_party_slot_valid:
-            return BootDecision(Target.THIRD_PARTY, record.third_party_slot, "software_restart_continue")
-        return BootDecision(Target.ROZA, record.roza_slot, "non_software_reset_returns_to_manager")
+        if reset == ResetCause.SOFTWARE:
+            if third_party_slot_valid:
+                return BootDecision(Target.THIRD_PARTY, record.third_party_slot, "software_restart_continue")
+            return BootDecision(Target.ROZA, record.roza_slot, "third_party_missing")
+        if reset == ResetCause.DEEPSLEEP:
+            if third_party_slot_valid:
+                return BootDecision(Target.THIRD_PARTY, record.third_party_slot, "deep_sleep_resume_continue")
+            return BootDecision(Target.ROZA, record.roza_slot, "third_party_missing")
+        return BootDecision(Target.ROZA, record.roza_slot, "fault_or_cold_start_returns_to_manager")
 
     return BootDecision(Target.ROZA, record.roza_slot, "unknown_mode_roza_fallback")
