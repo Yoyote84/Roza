@@ -458,6 +458,7 @@ jobs:
           path: site
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     name: Publish web viewer and firmware
     environment:
       name: github-pages
