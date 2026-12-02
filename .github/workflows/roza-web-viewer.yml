@@ -200,7 +200,7 @@ jobs:
           OUT="$RUNNER_TEMP/appstation-bootloader-prototype"
           mkdir -p "$OUT"
           cp "$BOOTLOADER_BIN" "$OUT/APPSTATION-BOOTLOADER-PROTOTYPE-NOT-FOR-FLASH.bin"
-          printf '%s\\n' \
+          printf '%s\n' \
             "EXPERIMENTAL ONLY — DO NOT FLASH TO A CARDPUTER" \
             "Target: Cardputer ADV / ESP32-S3FN8 / 8 MiB / DIO" \
             "ESP-IDF: pioarduino 55.03.313 (5.5.6)" \
