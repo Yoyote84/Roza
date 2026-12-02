@@ -37,7 +37,7 @@ def main() -> None:
         raise SystemExit(f"FAIL: invalid esp_app_desc magic 0x{app_desc_magic:08x}")
     project_name = (
         data[PROJECT_NAME_OFFSET : PROJECT_NAME_OFFSET + PROJECT_NAME_SIZE]
-        .split(b"\\0", 1)[0]
+        .split(bytes([0]), 1)[0]
         .decode("ascii", errors="strict")
     )
     if project_name != EXPECTED_PROJECT_NAME:
