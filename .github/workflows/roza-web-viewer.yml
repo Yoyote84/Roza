@@ -131,16 +131,16 @@ jobs:
           set -euo pipefail
           pio run -e cardputer-adv 2>&1 | tee "$RUNNER_TEMP/platformio-memory-report.txt"
 
-      - name: Build AppStation bootloader (ESP-IDF 5.5.6 / DIO)
+      - name: Build AppStation bootloader (PlatformIO / ESP-IDF 5.5.6 / DIO)
         working-directory: firmware
         shell: bash
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD/bootloader:/project" -w /project espressif/idf:v5.5.6 bash -lc 'idf.py set-target esp32s3 && idf.py build'
-          BOOTLOADER_BIN="$(find bootloader/build -type f -name bootloader.bin -print -quit)"
-          if [[ -z "$BOOTLOADER_BIN" || ! -s "$BOOTLOADER_BIN" ]]; then
+          pio run -d bootloader -e bootloader
+          BOOTLOADER_BIN="bootloader/.pio/build/bootloader/bootloader.bin"
+          if [[ ! -s "$BOOTLOADER_BIN" ]]; then
             echo "::error::Custom AppStation bootloader was not generated"
-            find bootloader/build -maxdepth 4 -type f -print || true
+            find bootloader/.pio/build -maxdepth 4 -type f -print || true
             exit 1
           fi
           BOOTLOADER_BYTES="$(stat -c '%s' "$BOOTLOADER_BIN")"
@@ -149,7 +149,7 @@ jobs:
             exit 1
           fi
           cp "$BOOTLOADER_BIN" .pio/build/cardputer-adv/bootloader.bin
-          echo "AppStation ESP-IDF 5.5.6 DIO bootloader: $BOOTLOADER_BYTES bytes"
+          echo "AppStation PlatformIO / ESP-IDF 5.5.6 DIO bootloader: $BOOTLOADER_BYTES bytes"
 
       - name: Run software regression suites
         working-directory: firmware
