@@ -41,12 +41,20 @@ def main() -> None:
     readme = README.read_text(encoding="utf-8")
 
     assert '.project_name = "ROZA-ADV"' in descriptor
+    assert ".mmu_page_size = 31 - __builtin_clz(CONFIG_MMU_PAGE_SIZE)" in descriptor
     assert '#define ROZA_MANAGER_PROJECT_NAME "ROZA-ADV"' in bootloader
     assert "appstation_choose_boot_index" in bootloader and "APPSTATION_RESET_POWER_ON" in policy
     assert "esp_image_verify(ESP_IMAGE_VERIFY_SILENT" in bootloader
+    assert "appstation_persist_manager_selection" in bootloader
+    assert "bootloader_common_read_otadata" in bootloader
+    assert "bootloader_common_ota_select_crc" in bootloader
+    assert "esp_flash_erase_region" in bootloader and "esp_flash_write" in bootloader
+    assert "esp_efuse_is_flash_encryption_enabled()" in bootloader
+    assert "appstation_calculate_ota_selection" in policy
     assert "bootloader_utility_load_boot_image_from_deep_sleep" in bootloader
     assert "esp_ota_set_boot_partition" not in bootloader
     assert "board_build.flash_mode = dio" in pio
+    assert "board_build.partitions = ../../../partitions_8MB.csv" in pio
     assert "CONFIG_ESPTOOLPY_FLASHMODE_DIO=y" in boot_sdk
     assert "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y" in boot_sdk
     assert "ne pas flasher" in readme.lower()
