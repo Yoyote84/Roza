@@ -46,10 +46,13 @@ class BootDecision:
 
 def select_boot_target(record: BootRecord, reset: ResetCause,
                        roza_slot_valid: bool, third_party_slot_valid: bool) -> BootDecision:
-    """Fail closed: only a clean software reset may continue a third-party image."""
+    """Fail closed: only a clean software reset may continue a third-party image.
+
+    An invalid record cannot supply a trusted slot number. Recovery is therefore
+    selected instead of dereferencing either slot stored in that record.
+    """
     if not record.valid:
-        return (BootDecision(Target.ROZA, record.roza_slot, "invalid_record_roza_fallback")
-                if roza_slot_valid else BootDecision(Target.RECOVERY, None, "invalid_record_no_roza"))
+        return BootDecision(Target.RECOVERY, None, "invalid_record_recovery")
 
     # A third-party image is never a substitute for the trusted manager/recovery path.
     if not roza_slot_valid:
