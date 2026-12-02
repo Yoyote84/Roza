@@ -228,5 +228,30 @@ class OtaSecurityTests(unittest.TestCase):
         self.assertNotIn("no unsigned OTA will be published", assemble)
 
 
+    def test_appstation_state_is_persisted_before_boot_partition_switch(self):
+        source = (ROOT / "src" / "appstation_state.cpp").read_text()
+        main = (ROOT / "src" / "main.cpp").read_text()
+        self.assertIn('constexpr char kPartition[] = "appstate"', source)
+        self.assertIn('nvs_open_from_partition(kPartition, kNamespace, NVS_READWRITE', source)
+        self.assertIn('nvs_set_u8(handle, kModeKey, kExternalMode)', source)
+        self.assertIn('esp_ota_set_boot_partition(target)', source)
+        self.assertLess(source.index('nvs_commit(handle)'), source.index('esp_ota_set_boot_partition(target)'))
+        self.assertIn('appstationInit()', main)
+        self.assertIn('appstationClearLaunchIfRunningRoza()', main)
+
+    def test_custom_bootloader_is_dio_and_preserves_ota_rollback(self):
+        config = (ROOT / "bootloader" / "sdkconfig.defaults").read_text()
+        source = (ROOT / "bootloader" / "bootloader_components" / "main" / "appstation_bootloader.c").read_text()
+        start = (ROOT / "bootloader" / "bootloader_components" / "main" / "bootloader_start.c").read_text()
+        self.assertIn("CONFIG_ESPTOOLPY_FLASHMODE_DIO=y", config)
+        self.assertNotIn("CONFIG_ESPTOOLPY_FLASHMODE_QIO=y", config)
+        self.assertIn("CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y", config)
+        self.assertIn('nvs_bootloader_read(APPSTATE_PARTITION', source)
+        self.assertIn("bootloader_flash_erase_sector", source)
+        self.assertIn("bootloader_common_read_otadata", source)
+        self.assertIn("appstation_bootloader_select", start)
+        self.assertIn("bootloader_utility_get_selected_boot_partition(bs)", start)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
