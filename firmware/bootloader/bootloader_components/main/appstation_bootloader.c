@@ -134,20 +134,6 @@ static bool write_ota_selection(const bootloader_state_t *state,
     return true;
 }
 
-static appstation_reset_class_t classify_reset(soc_reset_reason_t reason)
-{
-    switch (reason) {
-    case RESET_REASON_CORE_SW:
-    case RESET_REASON_CPU0_SW:
-    case RESET_REASON_CORE_DEEP_SLEEP:
-    case RESET_REASON_CORE_USB_UART:
-    case RESET_REASON_CORE_USB_JTAG:
-        return APPSTATION_RESET_CONTINUE;
-    default:
-        return APPSTATION_RESET_RECOVER;
-    }
-}
-
 static appstation_ota_state_t classify_ota_state(uint32_t state)
 {
     switch (state) {
@@ -185,7 +171,7 @@ int appstation_bootloader_select(const bootloader_state_t *state,
         .roza_slot = saved.roza_slot,
         .external_slot = saved.external_slot,
         .slot_count = (uint8_t)state->app_count,
-        .reset_class = classify_reset(reset_reason),
+        .reset_class = appstation_classify_reset_reason((uint32_t)reset_reason),
         .ota_state = classify_ota_state(entries[active].ota_state),
     };
     const appstation_boot_decision_t decision = appstation_boot_decide(&input);
