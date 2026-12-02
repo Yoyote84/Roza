@@ -1,5 +1,7 @@
 #pragma once
 
+#include <stdbool.h>
+
 // Pure boot-selection policy shared by the host tests and the experimental
 // ESP-IDF 5.5.6 bootloader. Keep hardware reads and image verification outside.
 typedef enum {
