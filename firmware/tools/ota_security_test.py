@@ -241,9 +241,13 @@ class OtaSecurityTests(unittest.TestCase):
 
     def test_custom_bootloader_is_dio_and_preserves_ota_rollback(self):
         config = (ROOT / "bootloader" / "sdkconfig.defaults").read_text()
+        platformio = (ROOT / "bootloader" / "platformio.ini").read_text()
         source = (ROOT / "bootloader" / "bootloader_components" / "main" / "appstation_bootloader.c").read_text()
         start = (ROOT / "bootloader" / "bootloader_components" / "main" / "bootloader_start.c").read_text()
         self.assertIn("CONFIG_ESPTOOLPY_FLASHMODE_DIO=y", config)
+        self.assertIn("55.03.313", platformio)
+        self.assertIn("framework = espidf", platformio)
+        self.assertIn("board_build.flash_mode = dio", platformio)
         self.assertNotIn("CONFIG_ESPTOOLPY_FLASHMODE_QIO=y", config)
         self.assertIn("CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y", config)
         self.assertIn('nvs_bootloader_read(APPSTATE_PARTITION', source)
