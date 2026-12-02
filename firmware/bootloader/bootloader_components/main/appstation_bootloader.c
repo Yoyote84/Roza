@@ -9,7 +9,6 @@
 #include "bootloader_flash_priv.h"
 #include "esp_flash_encrypt.h"
 #include "esp_log.h"
-#include "esp_ota_ops.h"
 #include "nvs.h"
 #include "nvs_bootloader.h"
 
