@@ -16,6 +16,7 @@ BOOTLOADER_SDKCONFIG = ROOT / "experimental/appstation/bootloader/sdkconfig.defa
 README = ROOT / "experimental/appstation/bootloader/README.md"
 BOOTLOADER_CMAKE = ROOT / "experimental/appstation/bootloader/CMakeLists.txt"
 BOOTLOADER_COMPONENT_CMAKE = ROOT / "experimental/appstation/bootloader/bootloader_components/main/CMakeLists.txt"
+WORKFLOW = ROOT.parent / ".github/workflows/roza-web-viewer.yml"
 
 
 def main() -> None:
@@ -43,6 +44,7 @@ def main() -> None:
     readme = README.read_text(encoding="utf-8")
     bootloader_cmake = BOOTLOADER_CMAKE.read_text(encoding="utf-8")
     bootloader_component_cmake = BOOTLOADER_COMPONENT_CMAKE.read_text(encoding="utf-8")
+    workflow = WORKFLOW.read_text(encoding="utf-8")
 
     assert '.project_name = "ROZA-ADV"' in descriptor
     assert ".mmu_page_size = 31 - __builtin_clz(CONFIG_MMU_PAGE_SIZE)" in descriptor
@@ -67,6 +69,8 @@ def main() -> None:
     assert "CONFIG_ESPTOOLPY_FLASHMODE_DIO=y" in boot_sdk
     assert "CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y" in boot_sdk
     assert "ne pas flasher" in readme.lower()
+    deploy_job = workflow.split("  deploy:", 1)[1]
+    assert "if: github.ref == 'refs/heads/main'" in deploy_job
     print("PASS: AppStation prototype keeps the production A/B partition table, DIO and OTA rollback unchanged")
 
 
