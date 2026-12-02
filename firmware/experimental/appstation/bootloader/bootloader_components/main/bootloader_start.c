@@ -123,6 +123,18 @@ static bool appstation_persist_manager_selection(
         return false;
     }
 
+    // Read back the inactive copy and verify its CRC and slot mapping before
+    // reporting success. The previous active sector remains untouched.
+    esp_ota_select_entry_t verify;
+    memset(&verify, 0xFF, sizeof(verify));
+    if (esp_flash_read(NULL, &verify, destination_offset, sizeof(verify)) != ESP_OK ||
+        !bootloader_common_ota_select_valid(&verify) ||
+        verify.ota_state != ESP_OTA_IMG_UNDEFINED ||
+        ((verify.ota_seq - 1) % bs->app_count) != (uint32_t)manager_index) {
+        ESP_LOGE(TAG, "Manager otadata read-back verification failed");
+        return false;
+    }
+
     ESP_LOGI(TAG, "Persisted РO3А slot %d in otadata (seq=%" PRIu32 ", copy=%d)",
              manager_index, next_sequence, destination_entry);
     return true;
