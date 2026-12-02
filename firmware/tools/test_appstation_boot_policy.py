@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 import unittest
 
-from appstation_boot_policy import (
+from tools.appstation_boot_policy import (
     BootRecord, Mode, ResetCause, Target, select_boot_target,
 )
 
