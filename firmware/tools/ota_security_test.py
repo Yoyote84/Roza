@@ -178,6 +178,7 @@ class OtaSecurityTests(unittest.TestCase):
             if line.lstrip().startswith("python -m esptool")
         )
         self.assertIn("erase-region 0xF000 0x2000", commands)
+        self.assertIn("erase-region 0x7E0000 0x20000", commands)
         self.assertNotRegex(commands, r"\b(?:erase-flash|erase_flash|chip\s+erase)\b")
         self.assertLess(script.index("hashlib.sha256"), script.index('read -r -p "Type MIGRATE-ROZA'))
 
@@ -185,6 +186,7 @@ class OtaSecurityTests(unittest.TestCase):
         script = (ROOT / "tools" / "migrate_to_ota.sh").read_text()
         doc = (ROOT / "docs" / "UPDATE_SAFETY.md").read_text()
         self.assertIn('0xF000 0x2000', script)
+        self.assertIn('0x7E0000 0x20000', script)
         self.assertIn('NVS', doc)
         self.assertIn('PHY', doc)
         self.assertIn('microSD', doc)
