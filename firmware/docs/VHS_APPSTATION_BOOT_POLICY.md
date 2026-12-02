@@ -9,13 +9,15 @@ Définir et tester le comportement attendu avant d'intégrer une politique au se
 ## Références techniques vérifiées
 
 - РO3А est construit avec pioarduino 55.03.313, Arduino-ESP32 3.3.13 et ESP-IDF 5.5.6 ; Flash DIO 8 Mo ; rollback activé.
-- Le bootloader ESP-IDF sélectionne une application selon la table et `otadata`. Le rollback A/B transforme une image `NEW` en `PENDING_VERIFY`; si elle redémarre avant confirmation, elle est marquée `ABORTED` et le slot précédent est sélectionné.
+- Le bootloader ESP-IDF sélectionne une application selon la table et `otadata`. Le rollback A/B transforme une image `NEW` en `PENDING_VERIFY` ; si elle redémarre avant confirmation, elle est marquée `ABORTED` et le slot précédent est sélectionné.
 - Espressif documente les mécanismes d'extension du bootloader et rappelle que le bootloader n'est pas mis à jour par l'OTA applicative standard.
+- Le démarrage ESP32-S3 présente une voie particulière au réveil profond : la ROM peut appeler un stub situé en mémoire RTC avant le second-stage bootloader. Le modèle AppStation ne garantit donc le retour au gestionnaire après deep sleep que si cette voie revient bien au démarrage normal.
 - SmartBoot est une référence de produit et de code, mais son bootloader ne doit pas être copié comme binaire dans ROZA : il faut reconstruire une version propre à l'IDF 5.5.6 et valider sa table de partitions/rollback.
 
 Sources :
 - https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-reference/system/ota.html
 - https://docs.espressif.com/projects/esp-idf/en/v5.5.6/esp32/api-guides/bootloader.html
+- https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-guides/startup.html
 - https://github.com/MINIsmaja/SmartBoot
 
 ## Politique candidate testée
@@ -24,15 +26,17 @@ Le modèle de référence se trouve dans `firmware/tools/appstation_boot_policy.
 
 | Marqueur persistant | Cause de reset | Choix attendu |
 |---|---|---|
-| absent / invalide | toute cause | РO3А |
+| absent / invalide | toute cause | récupération |
 | mode РO3А | toute cause | slot РO3А |
 | mode tiers | redémarrage logiciel propre | firmware tiers |
-| mode tiers | mise sous tension / brownout / deep sleep | РO3А |
+| mode tiers | mise sous tension / brownout / deep sleep* | РO3А |
 | mode tiers | watchdog / panic / cause inconnue | РO3А |
-| image РO3А absente | tiers valide | tiers, dernier recours |
+| image РO3А absente | toute cause | récupération — aucun démarrage tiers sans gestionnaire fiable |
 | aucune image valide | toute cause | récupération |
 
 Le principe est volontairement conservateur : seul un redémarrage logiciel propre peut poursuivre le firmware tiers. Une coupure, un watchdog, un panic ou un reset non reconnu ramène au gestionnaire.
+
+* Le cas deep sleep suppose que le stub de réveil ROM retourne au démarrage normal et laisse le second-stage bootloader appliquer la politique. Un firmware tiers qui installe un stub RTC personnalisé doit être contrôlé ou refusé tant que ce chemin n'est pas maîtrisé.
 
 ## Tests
 
@@ -48,13 +52,14 @@ Le test couvre 8 scénarios : marqueur invalide, mode gestionnaire, redémarrage
 
 Ce prototype ne résout PAS encore :
 1. la lecture fiable de la cause de reset dans le contexte précoce du bootloader IDF 5.5.6 ;
-2. la persistance atomique et authentifiée du marqueur de lancement ;
+2. la persistance atomique et authentifiée du marqueur ;
 3. la distinction robuste d'une image ROZA OTA `NEW/PENDING_VERIFY` d'une image tierce ;
 4. le traitement des resets logiciel déclenchés par le firmware tiers ;
 5. le retour en cas d'image corrompue ou de coupure pendant copie ;
-6. la récupération USB si le second-stage bootloader est endommagé.
+6. la maîtrise de la voie ROM/stub RTC au réveil profond pour des firmwares tiers arbitraires ;
+7. la récupération USB si le second-stage bootloader est endommagé.
 
-Le marqueur réel devra être redondant, versionné, CRC-protégé et écrit avant toute sélection du slot tiers. Le bootloader devra continuer à appliquer intégralement le rollback ESP-IDF aux mises à jour РO3А. Il est interdit de désactiver globalement `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`.
+Le marqueur réel devra être redondant, versionné, CRC-protégé et écrit avant toute sélection du slot tiers. Un marqueur invalide ne doit jamais fournir de numéro de slot à utiliser : le bootloader doit passer par une source indépendante et vérifiée ou entrer en récupération. Le bootloader devra continuer à appliquer intégralement le rollback ESP-IDF aux mises à jour РO3А. Il est interdit de désactiver globalement `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`.
 
 ## Critère d'acceptation pour poursuivre
 
