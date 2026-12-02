@@ -15,6 +15,7 @@ BOOTLOADER_PIO = ROOT / "experimental/appstation/bootloader/platformio.ini"
 BOOTLOADER_SDKCONFIG = ROOT / "experimental/appstation/bootloader/sdkconfig.defaults"
 README = ROOT / "experimental/appstation/bootloader/README.md"
 BOOTLOADER_CMAKE = ROOT / "experimental/appstation/bootloader/CMakeLists.txt"
+BOOTLOADER_COMPONENT_CMAKE = ROOT / "experimental/appstation/bootloader/bootloader_components/main/CMakeLists.txt"
 
 
 def main() -> None:
@@ -41,6 +42,7 @@ def main() -> None:
     boot_sdk = BOOTLOADER_SDKCONFIG.read_text(encoding="utf-8")
     readme = README.read_text(encoding="utf-8")
     bootloader_cmake = BOOTLOADER_CMAKE.read_text(encoding="utf-8")
+    bootloader_component_cmake = BOOTLOADER_COMPONENT_CMAKE.read_text(encoding="utf-8")
 
     assert '.project_name = "ROZA-ADV"' in descriptor
     assert ".mmu_page_size = 31 - __builtin_clz(CONFIG_MMU_PAGE_SIZE)" in descriptor
@@ -56,7 +58,10 @@ def main() -> None:
     assert "appstation_calculate_ota_selection" in policy
     assert "bootloader_utility_load_boot_image_from_deep_sleep" in bootloader
     assert "esp_ota_set_boot_partition" not in bootloader
-    assert 'set(EXTRA_COMPONENT_DIRS "bootloader_components")' in bootloader_cmake
+    assert "idf_build_set_property(MINIMAL_BUILD ON)" in bootloader_cmake
+    assert 'SRCS "bootloader_start.c"' in bootloader_component_cmake
+    assert "target_linker_script" in bootloader_component_cmake
+    assert "spi_flash" in bootloader_component_cmake
     assert "board_build.flash_mode = dio" in pio
     assert "board_build.partitions = ../../../partitions_8MB.csv" in pio
     assert "CONFIG_ESPTOOLPY_FLASHMODE_DIO=y" in boot_sdk
