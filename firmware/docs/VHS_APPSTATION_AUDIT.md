@@ -138,3 +138,31 @@ Un seul firmware tiers serait présent dans la Flash et exécutable à la fois. 
 **Étape 1 terminée :** l'espace Flash, le magasin JSON, les protections OTA et les limites de SmartBoot sont identifiés. Aucun code firmware, bootloader, manifeste OTA ou fichier de partition n'a été modifié pendant cet audit.
 
 **Étape 2 à venir :** prototype de sélection/retour du bootloader et qualification d'un petit lot d'applications Cardputer ADV, avant toute modification du schéma de Flash.
+
+
+## 9. Vérification après commit — 2 décembre 2026
+
+Commit de l'audit : `f4b98404f2bf1edd11619625f4b869b794e603d6`. La branche `main` pointe sur ce commit au moment du contrôle.
+
+Les deux jobs GitHub Actions associés sont terminés avec succès :
+- `Build firmware and render ROZA screens` : succès ;
+- `Publish web viewer and firmware` : succès.
+
+Le job de build a terminé les étapes de vérification des dépendances, compilation Cardputer ADV, suites de régression logicielles, assemblage des images flashables, génération des rendus écran et création de l'artefact. L'artefact `ROZA-Cardputer-ADV-f4b98404f2bf1edd11619625f4b869b794e603d6` est disponible (archive de 7 697 315 octets). Déploiement Pages également réussi.
+
+Cette CI valide le firmware РO3А déjà présent et la documentation de l'audit ; **elle ne compile pas le futur bootloader AppStation**, qui n'existe pas encore, et ne constitue pas un essai sur Cardputer physique.
+
+## 10. Précisions nécessaires avant le prototype
+
+### Version ESP-IDF du bootloader SmartBoot
+
+Le source du bootloader de SmartBoot indique explicitement qu'il est copié d'ESP-IDF 5.5.5. Le dépôt РO3А résout actuellement la plateforme pioarduino 55.03.313 avec Arduino-ESP32 3.3.13 / ESP-IDF 5.5.6. Il ne faut donc pas intégrer le fichier de bootloader SmartBoot sans portage ou reconstruction contrôlée contre la version IDF de РO3А. Un simple mélange de binaires issus de ces deux environnements n'est pas validé.
+
+### Comportement rollback des applications tierces
+
+Avec le rollback ESP-IDF activé, une nouvelle application OTA passe par `NEW`, puis `PENDING_VERIFY` au premier démarrage. Si elle redémarre avant confirmation, le bootloader la marque abandonnée et revient à l'application précédente. Un firmware tiers générique ne connaît pas forcément l'API de confirmation РO3А : avec le bootloader standard, il peut donc ne pas survivre à son premier redémarrage logiciel.
+
+Le prototype devra gérer un état persistant distinct « lancement tiers demandé », sans désactiver globalement le rollback des mises à jour РO3А. Les scénarios à couvrir sont : lancement tiers, redémarrage logiciel tiers, watchdog tiers, arrêt/remise sous tension, OTA РO3А en attente, coupure pendant copie et retour forcé au gestionnaire. À défaut d'une séparation fiable de ces états, le lancement natif de firmwares tiers doit être refusé et le magasin rester limité aux paquets JSON.
+
+Référence SmartBoot : https://github.com/MINIsmaja/SmartBoot/blob/main/bootloader/bootloader_components/main/bootloader_start.c  
+Référence ESP-IDF : https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/ota.html
