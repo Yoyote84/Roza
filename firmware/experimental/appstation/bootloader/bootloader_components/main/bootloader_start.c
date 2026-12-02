@@ -21,7 +21,7 @@
 #include "bootloader_hooks.h"
 #include "esp_app_desc.h"
 #include "esp_image_format.h"
-#include "esp_flash.h"
+#include "bootloader_flash_priv.h"
 #include "esp_efuse.h"
 #include "appstation_boot_policy.h"
 
@@ -114,11 +114,11 @@ static bool appstation_persist_manager_selection(
 
     const uint32_t destination_offset =
         bs->ota_info.offset + (uint32_t)destination_entry * sector_size;
-    if (esp_flash_erase_region(NULL, destination_offset, sector_size) != ESP_OK) {
+    if (bootloader_flash_erase_sector(destination_offset / sector_size) != ESP_OK) {
         ESP_LOGE(TAG, "Could not erase inactive otadata sector");
         return false;
     }
-    if (esp_flash_write(NULL, &selection, destination_offset, sizeof(selection)) != ESP_OK) {
+    if (bootloader_flash_write(destination_offset, &selection, sizeof(selection), false) != ESP_OK) {
         ESP_LOGE(TAG, "Could not write manager selection to otadata");
         return false;
     }
@@ -127,7 +127,7 @@ static bool appstation_persist_manager_selection(
     // reporting success. The previous active sector remains untouched.
     esp_ota_select_entry_t verify;
     memset(&verify, 0xFF, sizeof(verify));
-    if (esp_flash_read(NULL, &verify, destination_offset, sizeof(verify)) != ESP_OK ||
+    if (bootloader_flash_read(destination_offset, &verify, sizeof(verify), true) != ESP_OK ||
         !bootloader_common_ota_select_valid(&verify) ||
         verify.ota_state != ESP_OTA_IMG_UNDEFINED ||
         ((verify.ota_seq - 1) % bs->app_count) != (uint32_t)manager_index) {
