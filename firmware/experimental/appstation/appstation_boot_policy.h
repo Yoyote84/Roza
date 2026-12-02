@@ -4,7 +4,7 @@
 
 // Pure boot-selection policy shared by the host tests and the experimental
 // ESP-IDF 5.5.6 bootloader. Keep hardware reads and image verification outside.
-typedef enum {
+enum {\n    APPSTATION_FACTORY_INDEX = -1,\n    APPSTATION_TEST_APP_INDEX = -2,\n    APPSTATION_INVALID_INDEX = -99,\n};\n\ntypedef enum {
     APPSTATION_RESET_POWER_ON = 0,
     APPSTATION_RESET_DEEP_SLEEP = 1,
     APPSTATION_RESET_OTHER = 2,
@@ -18,7 +18,8 @@ static inline int appstation_choose_boot_index(
     unsigned int roza_image_count)
 {
     // Do not second-guess ESP-IDF's invalid/fallback selection.
-    if (selected_index < 0) {
+    if (selected_index == APPSTATION_INVALID_INDEX ||
+        selected_index == APPSTATION_TEST_APP_INDEX) {
         return selected_index;
     }
 
