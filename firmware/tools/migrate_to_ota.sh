@@ -44,13 +44,15 @@ PY
 
 echo "ROZA A/B migration: Cardputer ADV ESP32-S3, 8 MiB"
 echo "NVS (0x9000..0xDFFF) and PHY (0xE000..0xEFFF) are preserved."
-echo "Only otadata (0xF000..0x10FFF) is erased; it overlaps the old factory app."
+echo "Only otadata (0xF000..0x10FFF) and the new AppState area (0x7E0000..0x7FFFFF) are erased."
 echo "Do not unplug USB or remove power during flashing."
 read -r -p "Type MIGRATE-ROZA to continue: " confirmation
 if [[ "$confirmation" != "MIGRATE-ROZA" ]]; then echo "Cancelled; no flash command was run."; exit 1; fi
 
 # Deliberately no chip erase: existing NVS settings remain intact.
 python -m esptool --chip esp32s3 --port "$PORT" erase-region 0xF000 0x2000
+# AppState is new, dedicated NVS carved from the unused tail of the old ROZA app slot.
+python -m esptool --chip esp32s3 --port "$PORT" erase-region 0x7E0000 0x20000
 python -m esptool --chip esp32s3 --port "$PORT" write-flash \
   0x0000 "$PACKAGE_DIR/bootloader.bin" \
   0x8000 "$PACKAGE_DIR/partitions.bin" \
