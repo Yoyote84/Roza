@@ -16,8 +16,9 @@ def valid_table():
   entry(1,2,0x9000,0x5000,"nvs"),
   entry(1,1,0xE000,0x1000,"phy_init"),
   entry(1,0,0xF000,0x2000,"otadata"),
-  entry(0,0x10,0x20000,0x3F0000,"ota_0"),
-  entry(0,0x11,0x410000,0x3F0000,"ota_1"),
+  entry(0,0x10,0x20000,0x3E0000,"ota_0"),
+  entry(0,0x11,0x400000,0x3E0000,"ota_1"),
+  entry(1,2,0x7E0000,0x20000,"appstate"),
  ]
  return b"".join(rows)+b"\xff"*(0x1000-32*len(rows))
 
@@ -28,19 +29,19 @@ def esp_image(chip_id=9,magic=0xE9):
 
 class PackageSafetyTests(unittest.TestCase):
  def test_exact_ota_layout(self):
-  self.assertEqual(package.validate_partition_table(valid_table()),0x3F0000)
+  self.assertEqual(package.validate_partition_table(valid_table()),0x3E0000)
   self.assertEqual(package.APP_OFFSET,0x20000)
 
  def test_reject_changed_slot_offset(self):
-  bad=valid_table().replace(entry(0,0x10,0x20000,0x3F0000,"ota_0"),
+  bad=valid_table().replace(entry(0,0x10,0x20000,0x3E0000,"ota_0"),
                             entry(0,0x10,0x30000,0x3E0000,"ota_0"))
   with self.assertRaises(SystemExit):package.validate_partition_table(bad)
 
  def test_reject_partition_overlap(self):
   rows=[
    entry(1,2,0x9000,0x7000,"nvs"),entry(1,1,0xE000,0x1000,"phy_init"),
-   entry(1,0,0xF000,0x2000,"otadata"),entry(0,0x10,0x20000,0x3F0000,"ota_0"),
-   entry(0,0x11,0x410000,0x3F0000,"ota_1")]
+   entry(1,0,0xF000,0x2000,"otadata"),entry(0,0x10,0x20000,0x3E0000,"ota_0"),
+   entry(0,0x11,0x400000,0x3E0000,"ota_1"),entry(1,2,0x7E0000,0x20000,"appstate")]
   with self.assertRaises(SystemExit):package.validate_partition_table(b"".join(rows))
 
  def test_nvs_unchanged(self):
