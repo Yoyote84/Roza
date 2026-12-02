@@ -166,3 +166,14 @@ Le prototype devra gérer un état persistant distinct « lancement tiers demand
 
 Référence SmartBoot : https://github.com/MINIsmaja/SmartBoot/blob/main/bootloader/bootloader_components/main/bootloader_start.c  
 Référence ESP-IDF : https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/ota.html
+
+
+## 11. Révision d'architecture au début de l'étape 2/5
+
+La proposition initiale de l'étape 1 — utiliser uniquement NVS existant comme marqueur de lancement — n'est pas retenue pour la version AppStation. Un firmware tiers pourrait effacer ou réinitialiser ce NVS partagé.
+
+Le prototype de l'étape 2 introduit donc une partition NVS dédiée `appstate` à `0x7E0000`, taille `0x20000`. Pour conserver deux slots OTA de même taille et des offsets alignés, les slots deviennent `0x20000/0x3E0000` et `0x400000/0x3E0000`. La limite OTA est réduite en conséquence ; le binaire РO3А mesuré lors de l'audit reste sous cette limite.
+
+Le bootloader AppStation est reconstruit depuis ESP-IDF 5.5.6 en DIO, avec rollback ESP-IDF conservé. La partition `appstate` isole les trois métadonnées `mode`, `roza_slot` et `external_slot` du NVS normal des applications tierces. Cette conception remplace la proposition initiale sans changer les constats de capacité Flash et de limitation du magasin JSON.
+
+Cette révision est un prototype sur branche de travail. Elle n'autorise aucun flash physique avant la réussite des builds, des tests de paquetage et des essais de récupération matériels de l'étape 5/5.
