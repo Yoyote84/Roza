@@ -4,7 +4,7 @@
 
 ## Ancien format et migration unique
 
-L'ancienne table ROZA ne possédait qu'une partition factory à 0x10000. Elle ne permettait ni A/B OTA ni retour arrière. Une migration USB unique est donc nécessaire avant la première mise à jour OTA.
+Les installations plus anciennes peuvent utiliser soit une partition factory unique à 0x10000, soit l'ancienne table OTA A/B (ota_1 à 0x410000 avec des slots de 0x3F0000). Les deux layouts doivent migrer une seule fois vers la nouvelle table AppStation avant le lancement de firmwares tiers. La migration conserve les préférences NVS et la partition PHY.
 
 La table AppStation conserve exactement NVS (0x9000, taille 0x5000) et PHY init (0xE000, taille 0x1000), puis utilise :
 - otadata : 0xF000, taille 0x2000 ;
