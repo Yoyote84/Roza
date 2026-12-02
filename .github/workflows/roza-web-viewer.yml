@@ -360,8 +360,9 @@ jobs:
           MIGRATION USB QUI CONSERVE LES REGLAGES
           Vérifier SHA256SUMS-migration.txt puis lancer migrate_to_ota.sh avec
           le port série du Cardputer. Le script exige une confirmation et efface
-          uniquement otadata à 0xF000 / 0x2000. Il écrit ensuite bootloader,
-          table et firmware dans OTA_0 à 0x20000. NVS reste à 0x9000 / 0x5000 ;
+          otadata à 0xF000 / 0x2000 et AppState à 0x7E0000 / 0x20000.
+          Il écrit ensuite bootloader, table et firmware dans OTA_0 à 0x20000.
+          NVS reste à 0x9000 / 0x5000 ; PHY reste à 0xE000 / 0x1000 ;
           la microSD n'est jamais touchée.
 
           Fichiers séparés : bootloader.bin, partitions.bin, firmware.bin.
