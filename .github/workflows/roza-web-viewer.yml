@@ -2,9 +2,10 @@ name: ROZA Web Screen Viewer + Cardputer ADV firmware
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/vhs-appstation-boot-prototype"]
     paths:
       - "firmware/src/**"
+      - "firmware/experimental/appstation/**"
       # Les bancs de test et outils doivent eux aussi déclencher le contrôle complet.
       - "firmware/tools/**"
       - "firmware/docs/**"
@@ -131,6 +132,18 @@ jobs:
           pio run -e cardputer-adv 2>&1 | tee "$RUNNER_TEMP/platformio-memory-report.txt"
 
 
+      - name: Verify the РO3А manager descriptor in the built image
+        working-directory: firmware
+        run: |
+          python tools/appstation_app_descriptor_test.py .pio/build/cardputer-adv/firmware.bin
+          python tools/appstation_bootloader_contract_test.py
+
+      - name: Test AppStation boot-selection policy on host
+        working-directory: firmware
+        run: |
+          g++ -std=c++17 -Wall -Wextra -Werror tools/appstation_boot_policy_test.cpp -o "$RUNNER_TEMP/appstation-boot-policy-test"
+          "$RUNNER_TEMP/appstation-boot-policy-test"
+
       - name: Run software regression suites
         working-directory: firmware
         shell: bash
@@ -172,6 +185,38 @@ jobs:
           echo "::group::Stage-5 physical acceptance collector self-test"
           python tools/cardputer_acceptance.py --selftest
           echo "::endgroup::"
+      - name: Build AppStation experimental second-stage bootloader (no flash)
+        working-directory: firmware/experimental/appstation/bootloader
+        shell: bash
+        run: |
+          set -euo pipefail
+          pio run -e appstation-bootloader
+          BOOTLOADER_BIN="$(find .pio/build/appstation-bootloader -type f -name bootloader.bin -print -quit)"
+          test -n "$BOOTLOADER_BIN" && test -s "$BOOTLOADER_BIN" || {
+            echo "::error::Experimental bootloader.bin was not generated"
+            find .pio/build -type f -name '*.bin' -print
+            exit 1
+          }
+          OUT="$RUNNER_TEMP/appstation-bootloader-prototype"
+          mkdir -p "$OUT"
+          cp "$BOOTLOADER_BIN" "$OUT/APPSTATION-BOOTLOADER-PROTOTYPE-NOT-FOR-FLASH.bin"
+          printf '%s\n' \
+            "EXPERIMENTAL ONLY — DO NOT FLASH TO A CARDPUTER" \
+            "Target: Cardputer ADV / ESP32-S3FN8 / 8 MiB / DIO" \
+            "ESP-IDF: pioarduino 55.03.313 (5.5.6)" \
+            "Requires РO3А image descriptor project_name=ROZA-ADV." \
+            "Physical power-cycle, OTA rollback and recovery tests are still required." \
+            > "$OUT/NOT-FOR-FLASH.txt"
+          (cd "$OUT" && sha256sum *.bin NOT-FOR-FLASH.txt > SHA256SUMS.txt)
+
+      - name: Upload AppStation bootloader prototype (NOT FOR FLASH)
+        uses: actions/upload-artifact@v4
+        with:
+          name: APPSTATION-BOOTLOADER-PROTOTYPE-NOT-FOR-FLASH-${{ github.sha }}
+          path: ${{ runner.temp }}/appstation-bootloader-prototype/
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Assemble flashable Cardputer ADV images
         working-directory: firmware
         shell: bash
@@ -413,6 +458,7 @@ jobs:
           path: site
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     name: Publish web viewer and firmware
     environment:
       name: github-pages
