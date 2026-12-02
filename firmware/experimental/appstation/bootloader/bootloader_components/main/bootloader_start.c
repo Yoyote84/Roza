@@ -22,7 +22,7 @@
 #include "esp_app_desc.h"
 #include "esp_image_format.h"
 #include "esp_flash.h"
-#include "esp_flash_encrypt.h"
+#include "esp_efuse.h"
 #include "appstation_boot_policy.h"
 
 #define ROZA_MANAGER_PROJECT_NAME "ROZA-ADV"
@@ -79,7 +79,7 @@ static bool appstation_persist_manager_selection(
     if (bs == NULL || manager_index < 0 ||
         (uint32_t)manager_index >= bs->app_count ||
         bs->ota_info.offset == 0 || bs->ota_info.size < 2 * sector_size ||
-        esp_flash_encryption_enabled()) {
+        esp_efuse_is_flash_encryption_enabled()) {
         ESP_LOGW(TAG, "Cannot persist manager selection on this Flash layout/security mode");
         return false;
     }
