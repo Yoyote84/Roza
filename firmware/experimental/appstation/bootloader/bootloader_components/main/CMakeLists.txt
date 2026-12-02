@@ -1,6 +1,6 @@
 idf_component_register(
     SRCS "bootloader_start.c"
-    REQUIRES bootloader bootloader_support esp_app_format spi_flash efuse
+    REQUIRES bootloader bootloader_support esp_app_format efuse
 )
 
 idf_build_get_property(scripts BOOTLOADER_LINKER_SCRIPT)
