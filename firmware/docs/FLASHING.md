@@ -13,6 +13,8 @@ Cible : M5Stack Cardputer ADV, ESP32-S3FN8, Flash 8 Mio, sans PSRAM.
 
 Nécessaire uniquement aux appareils utilisant encore l'ancienne table factory à 0x10000. Cette ancienne table ne possède aucun slot OTA.
 
+La table AppStation conserve NVS à `0x9000/0x5000` et PHY à `0xE000/0x1000`, puis réserve `ota_0` à `0x20000/0x3E0000`, `ota_1` à `0x400000/0x3E0000` et `appstate` à `0x7E0000/0x20000`. Le bootloader personnalisé est compilé avec ESP-IDF 5.5.6 en DIO et garde le rollback OTA РO3А.
+
 Le paquet de migration contient :
 - bootloader.bin à 0x0000 ;
 - partitions.bin à 0x8000 ;
