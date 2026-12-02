@@ -64,14 +64,14 @@ jobs:
         run: |
           platformio run -e cardputer-adv
 
-      - name: Construire le bootloader VHS AppStation (ESP-IDF 5.5.6 / DIO)
+      - name: Construire le bootloader VHS AppStation (PlatformIO / ESP-IDF 5.5.6 / DIO)
         run: |
           set -euo pipefail
-          docker run --rm -v "$PWD/bootloader:/project" -w /project espressif/idf:v5.5.6 bash -lc 'idf.py set-target esp32s3 && idf.py build'
-          BOOTLOADER_BIN="$(find bootloader/build -type f -name bootloader.bin -print -quit)"
-          if [[ -z "$BOOTLOADER_BIN" || ! -s "$BOOTLOADER_BIN" ]]; then
+          pio run -d bootloader -e bootloader
+          BOOTLOADER_BIN="bootloader/.pio/build/bootloader/bootloader.bin"
+          if [[ ! -s "$BOOTLOADER_BIN" ]]; then
             echo "::error::Bootloader AppStation absent"
-            find bootloader/build -maxdepth 4 -type f -print || true
+            find bootloader/.pio/build -maxdepth 4 -type f -print || true
             exit 1
           fi
           BOOTLOADER_BYTES="$(stat -c '%s' "$BOOTLOADER_BIN")"
