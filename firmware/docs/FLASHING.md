@@ -29,7 +29,7 @@ Depuis le dossier du paquet :
 
 Remplace /dev/ttyACM0 par le port série réellement attribué au Cardputer. Sur Android, identifie le port OTG avant d'exécuter le script.
 
-Le script exige que tu saisisses MIGRATE-ROZA. Il efface seulement otadata (0xF000, 8 Kio), écrit ensuite le bootloader, la table et OTA_0, sans effacer la puce. NVS (0x9000..0xDFFF) et PHY (0xE000..0xEFFF) sont préservées. Ne débranche pas le câble et ne coupe pas l'alimentation pendant les écritures. Après migration, redémarre et vérifie ROZA avant toute OTA.
+Le script exige que tu saisisses MIGRATE-ROZA. Il efface seulement otadata (0xF000, 8 Kio) et la nouvelle zone AppState (0x7E0000, 128 Kio), puis écrit le bootloader, la table et OTA_0, sans effacer la puce. NVS (0x9000..0xDFFF) et PHY (0xE000..0xEFFF) sont préservées. AppState est une zone neuve réservée au mode de démarrage multi-firmware. Ne débranche pas le câble et ne coupe pas l'alimentation pendant les écritures. Après migration, redémarre et vérifie ROZA avant toute OTA.
 
 ## 2. Image complète USB
 
