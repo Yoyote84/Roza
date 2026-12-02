@@ -16,7 +16,7 @@ Elles occupent sans espace libre toute la zone flash de `0x20000` à `0x800000`.
 
 La microSD peut stocker les fichiers `.bin`, mais le second-stage bootloader ESP-IDF standard sélectionne les applications dans les partitions flash déclarées. Un fichier présent sur SD ne devient pas automatiquement une image amorçable. Il faudrait un chargeur personnalisé qui copie l'image dans une partition flash dédiée, ou une architecture de chargement entièrement différente. Écraser `ota_0` ou `ota_1` pour y placer une application tierce compromettrait le mécanisme de mise à jour A/B.
 
-**Conséquence : l'installation et le démarrage de vrais firmwares tiers sont bloqués tant que le partitionnement et la stratégie OTA ne sont pas redessinés.** Le test hôte ajouté vérifie que la table ne présente pas de slot tiers libre.
+**Conséquence : l'installation et le démarrage de vrais firmwares tiers sont bloqués tant que le partitionnement et la stratégie OTA ne sont pas redessinés.** Le test hôte ajouté vérifie que la table ne présente pas de slot tiers libre. La suite comprend maintenant 10 tests.
 
 
 - РO3А est construit avec pioarduino 55.03.313, Arduino-ESP32 3.3.13 et ESP-IDF 5.5.6 ; Flash DIO 8 Mo ; rollback activé.
@@ -59,7 +59,7 @@ Exécuter depuis le répertoire `firmware` (comme dans la CI) :
 python3 -m unittest -v tools.test_appstation_boot_policy
 ```
 
-Le test couvre 9 scénarios : marqueur invalide, mode gestionnaire, redémarrage logiciel, reprise après deep sleep, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images.
+La suite couvre 10 tests : marqueur invalide, mode gestionnaire, redémarrage logiciel, reprise après deep sleep, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images.
 
 ## Limites non résolues — aucun flash autorisé
 
