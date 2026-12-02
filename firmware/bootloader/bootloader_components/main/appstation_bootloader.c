@@ -125,10 +125,13 @@ static bool write_ota_selection(const bootloader_state_t *state,
         return false;
     }
     const int selected = bootloader_common_get_active_otadata(verify);
-    if (selected != target_copy ||
-        verify[selected].ota_seq != next_seq ||
-        verify[selected].ota_state != (uint32_t)ota_state) {
+    if (selected < 0 || selected != target_copy) {
         ESP_LOGE(TAG, "otadata verification failed after write");
+        return false;
+    }
+    if (verify[selected].ota_seq != next_seq ||
+        verify[selected].ota_state != (uint32_t)ota_state) {
+        ESP_LOGE(TAG, "otadata contents do not match the requested selection");
         return false;
     }
     return true;
