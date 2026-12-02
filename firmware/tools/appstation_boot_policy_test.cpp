@@ -47,5 +47,15 @@ int main() {
     assert(appstation_next_ota_seq(11, 0, 2) == 13);
     assert(appstation_next_ota_seq(0xFFFFFFFEu, 0, 2) == 0xFFFFFFFFu);
     assert(appstation_next_ota_seq(10, 2, 2) == 0);
+
+    assert(appstation_classify_reset_reason(0x03) == APPSTATION_RESET_CONTINUE);
+    assert(appstation_classify_reset_reason(0x05) == APPSTATION_RESET_CONTINUE);
+    assert(appstation_classify_reset_reason(0x0C) == APPSTATION_RESET_CONTINUE);
+    assert(appstation_classify_reset_reason(0x15) == APPSTATION_RESET_CONTINUE);
+    assert(appstation_classify_reset_reason(0x16) == APPSTATION_RESET_CONTINUE);
+    assert(appstation_classify_reset_reason(0x01) == APPSTATION_RESET_RECOVER);
+    assert(appstation_classify_reset_reason(0x07) == APPSTATION_RESET_RECOVER);
+    assert(appstation_classify_reset_reason(0x0F) == APPSTATION_RESET_RECOVER);
+    assert(appstation_classify_reset_reason(0xFF) == APPSTATION_RESET_RECOVER);
     return 0;
 }
