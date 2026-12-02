@@ -4,7 +4,13 @@
 
 // Pure boot-selection policy shared by the host tests and the experimental
 // ESP-IDF 5.5.6 bootloader. Keep hardware reads and image verification outside.
-enum {\n    APPSTATION_FACTORY_INDEX = -1,\n    APPSTATION_TEST_APP_INDEX = -2,\n    APPSTATION_INVALID_INDEX = -99,\n};\n\ntypedef enum {
+enum {
+    APPSTATION_FACTORY_INDEX = -1,
+    APPSTATION_TEST_APP_INDEX = -2,
+    APPSTATION_INVALID_INDEX = -99,
+};
+
+typedef enum {
     APPSTATION_RESET_POWER_ON = 0,
     APPSTATION_RESET_DEEP_SLEEP = 1,
     APPSTATION_RESET_OTHER = 2,
