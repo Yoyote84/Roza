@@ -20,6 +20,8 @@
 #include "bootloader_hooks.h"
 #include "esp_app_desc.h"
 #include "esp_image_format.h"
+#include "esp_flash.h"
+#include "esp_flash_encrypt.h"
 #include "appstation_boot_policy.h"
 
 #define ROZA_MANAGER_PROJECT_NAME "ROZA-ADV"
@@ -65,6 +67,66 @@ static appstation_reset_kind_t appstation_reset_kind(void)
     return APPSTATION_RESET_OTHER;
 }
 
+static bool appstation_persist_manager_selection(
+    const bootloader_state_t *bs,
+    int manager_index)
+{
+    const uint32_t sector_size = 0x1000;
+
+    // The prototype is deliberately fail-closed on layouts or security modes
+    // it has not qualified. The production Cardputer table has 8 KiB otadata.
+    if (bs == NULL || manager_index < 0 ||
+        (uint32_t)manager_index >= bs->app_count ||
+        bs->ota_info.offset == 0 || bs->ota_info.size < 2 * sector_size ||
+        esp_flash_encryption_enabled()) {
+        ESP_LOGW(TAG, "Cannot persist manager selection on this Flash layout/security mode");
+        return false;
+    }
+
+    esp_ota_select_entry_t current[2];
+    memset(current, 0xFF, sizeof(current));
+    if (bootloader_common_read_otadata(&bs->ota_info, current) != ESP_OK) {
+        ESP_LOGW(TAG, "Cannot read otadata; leaving the existing selection intact");
+        return false;
+    }
+
+    const int active_entry = bootloader_common_get_active_otadata(current);
+    const uint32_t current_sequence =
+        active_entry >= 0 ? current[active_entry].ota_seq : 0;
+    uint32_t next_sequence = 0;
+    int destination_entry = -1;
+    if (!appstation_calculate_ota_selection(
+            active_entry, current_sequence, (uint32_t)manager_index,
+            bs->app_count, &next_sequence, &destination_entry)) {
+        ESP_LOGW(TAG, "Cannot calculate a safe manager OTA sequence");
+        return false;
+    }
+
+    esp_ota_select_entry_t selection;
+    memset(&selection, 0xFF, sizeof(selection));
+    selection.ota_seq = next_sequence;
+    // This is a previously validated manager image, not a new OTA candidate.
+    // Keep rollback enabled globally; only this explicit app-selection record
+    // is UNDEFINED so ordinary manager/third-party restarts are not auto-aborted.
+    selection.ota_state = ESP_OTA_IMG_UNDEFINED;
+    selection.crc = bootloader_common_ota_select_crc(&selection);
+
+    const uint32_t destination_offset =
+        bs->ota_info.offset + (uint32_t)destination_entry * sector_size;
+    if (esp_flash_erase_region(NULL, destination_offset, sector_size) != ESP_OK) {
+        ESP_LOGE(TAG, "Could not erase inactive otadata sector");
+        return false;
+    }
+    if (esp_flash_write(NULL, &selection, destination_offset, sizeof(selection)) != ESP_OK) {
+        ESP_LOGE(TAG, "Could not write manager selection to otadata");
+        return false;
+    }
+
+    ESP_LOGI(TAG, "Persisted РO3А slot %d in otadata (seq=%" PRIu32 ", copy=%d)",
+             manager_index, next_sequence, destination_entry);
+    return true;
+}
+
 static int appstation_select_partition(const bootloader_state_t *bs)
 {
     const int selected = bootloader_utility_get_selected_boot_partition(bs);
@@ -105,6 +167,9 @@ static int appstation_select_partition(const bootloader_state_t *bs)
         reset_kind, selected, false, first_roza_index, roza_image_count);
 
     if (choice != selected) {
+        if (!appstation_persist_manager_selection(bs, choice)) {
+            ESP_LOGW(TAG, "РO3А selected for this boot, but manager selection was not persisted");
+        }
         ESP_LOGI(TAG, "Power-on: returning to РO3А slot %d (selected third-party slot %d)",
                  choice, selected);
     } else if (roza_image_count == 0) {
