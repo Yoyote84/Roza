@@ -36,5 +36,20 @@ int main() {
     assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, -99, false, 0, 1) == -99);
     assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, -2, false, 0, 1) == -2);
 
+    // Writing the inactive otadata copy must preserve the previous valid copy.
+    uint32_t next_sequence = 0;
+    int destination_entry = -1;
+    assert(appstation_calculate_ota_selection(-1, 0, 1, 2, &next_sequence, &destination_entry));
+    assert(next_sequence == 2 && destination_entry == 0);
+    assert(appstation_calculate_ota_selection(0, 3, 1, 2, &next_sequence, &destination_entry));
+    assert(next_sequence == 4 && destination_entry == 1);
+    assert(appstation_calculate_ota_selection(1, 2, 0, 2, &next_sequence, &destination_entry));
+    assert(next_sequence == 3 && destination_entry == 0);
+    assert(appstation_calculate_ota_selection(0, 3, 0, 2, &next_sequence, &destination_entry));
+    assert(next_sequence == 5 && destination_entry == 1);
+    assert(!appstation_calculate_ota_selection(2, 3, 0, 2, &next_sequence, &destination_entry));
+    assert(!appstation_calculate_ota_selection(-1, 0, 2, 2, &next_sequence, &destination_entry));
+    assert(!appstation_calculate_ota_selection(-1, 0, 0, 0, &next_sequence, &destination_entry));
+
     return 0;
 }
