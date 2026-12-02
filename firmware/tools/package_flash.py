@@ -81,7 +81,7 @@ def main()->None:
 
  output.mkdir(parents=True,exist_ok=True)
  image_path=output/"roza-cardputer-adv-8mb.bin"
- image_end=max(len(boot),PARTITION_TABLE_OFFSET+len(table),APP_OFFSET+len(app))
+ image_end=FLASH_SIZE
  image=bytearray(b"\xff"*image_end)
  image[BOOTLOADER_OFFSET:BOOTLOADER_OFFSET+len(boot)]=boot
  image[PARTITION_TABLE_OFFSET:PARTITION_TABLE_OFFSET+len(table)]=table
