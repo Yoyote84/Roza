@@ -40,3 +40,23 @@ uint32_t appstation_next_ota_seq(uint32_t current_seq, uint8_t slot, uint8_t slo
     }
     return 0;
 }
+
+/*
+ * ESP32-S3 reset reasons from ESP-IDF 5.5.6 soc/reset_reasons.h:
+ * CORE_SW=0x03, CORE_DEEP_SLEEP=0x05, CPU0_SW=0x0C,
+ * CORE_USB_UART=0x15 and CORE_USB_JTAG=0x16.
+ * Everything else is treated as recovery to the known ROZA slot.
+ */
+appstation_reset_class_t appstation_classify_reset_reason(uint32_t reset_reason)
+{
+    switch (reset_reason) {
+    case 0x03U:
+    case 0x05U:
+    case 0x0CU:
+    case 0x15U:
+    case 0x16U:
+        return APPSTATION_RESET_CONTINUE;
+    default:
+        return APPSTATION_RESET_RECOVER;
+    }
+}
