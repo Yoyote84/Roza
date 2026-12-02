@@ -6,12 +6,13 @@
 
 L'ancienne table ROZA ne possédait qu'une partition factory à 0x10000. Elle ne permettait ni A/B OTA ni retour arrière. Une migration USB unique est donc nécessaire avant la première mise à jour OTA.
 
-La nouvelle table conserve exactement NVS (0x9000, taille 0x5000) et PHY init (0xE000, taille 0x1000), puis ajoute :
+La table AppStation conserve exactement NVS (0x9000, taille 0x5000) et PHY init (0xE000, taille 0x1000), puis utilise :
 - otadata : 0xF000, taille 0x2000 ;
-- ota_0 : 0x20000, taille 0x3F0000 ;
-- ota_1 : 0x410000, taille 0x3F0000.
+- ota_0 : 0x20000, taille 0x3E0000 ;
+- ota_1 : 0x400000, taille 0x3E0000 ;
+- appstate : 0x7E0000, taille 0x20000 (NVS réservé au mode de démarrage AppStation).
 
-Le script de migration vérifie d'abord SHA256SUMS-migration.txt pour les quatre fichiers du kit (bootloader, table, application et script), puis exige MIGRATE-ROZA. Il efface uniquement les 8 Kio de otadata (0xF000..0x10FFF), qui chevauchent l'ancienne application factory ; il écrit ensuite bootloader, table et application dans OTA_0. NVS et PHY restent à leurs adresses d'origine. Il n'utilise jamais de commande de chip erase. Les sommes SHA-256 détectent une corruption accidentelle, mais ne remplacent pas une signature d'authenticité du kit USB.
+Le script de migration vérifie d'abord SHA256SUMS-migration.txt pour les quatre fichiers du kit (bootloader, table, application et script), puis exige MIGRATE-ROZA. Il efface uniquement les 8 Kio de otadata (0xF000..0x10FFF), qui chevauchent l'ancienne application factory ; il écrit ensuite bootloader, table et application dans OTA_0. NVS et PHY restent à leurs adresses d'origine. La nouvelle partition appstate est initialisée au premier démarrage et ne contient aucun réglage utilisateur existant. Il n'utilise jamais de commande de chip erase. Les sommes SHA-256 détectent une corruption accidentelle, mais ne remplacent pas une signature d'authenticité du kit USB.
 
 **La microSD n'est jamais utilisée par le mécanisme OTA.** Aucun montage, formatage, effacement ou écriture sur la carte n'est nécessaire.
 
@@ -25,7 +26,7 @@ Le script de migration vérifie d'abord SHA256SUMS-migration.txt pour les quatre
 6. Au premier démarrage, le bootloader place l'application en attente de confirmation. ROZA vérifie d'abord l'écran/canvas, puis écrit le numéro de build dans NVS et le relit pour confirmer sa persistance. Le slot n'est confirmé que si cette lecture correspond au build courant. En cas d'échec NVS, l'image en attente est rejetée et le retour arrière est demandé.
 7. Si l'application redémarre ou perd l'alimentation avant confirmation, le bootloader doit revenir au slot précédent. Le contrôle anti-rejeu bloque les vérifications OTA tant que le numéro de build courant n'a pas été confirmé dans NVS.
 
-Le rollback dépend de `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`, défini dans `firmware/sdkconfig.roza.defaults` (source versionnée distincte du `sdkconfig.defaults` généré par pioarduino) et transmis au build via `custom_sdkconfig`.
+Le rollback dépend de `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y`, défini dans `firmware/sdkconfig.roza.defaults` (source versionnée distincte du `sdkconfig.defaults` généré par pioarduino) et transmis au build via `custom_sdkconfig`. Le bootloader AppStation est construit séparément avec ESP-IDF 5.5.6, en Flash DIO, et conserve ce rollback lorsque le marqueur AppState est inactif.
 
 ## Signature et secret GitHub
 
@@ -45,6 +46,14 @@ Dans GitHub :
 5. Enregistrer le secret.
 
 Le workflow Pages le consomme uniquement pendant la création du manifeste signé. Sans ce secret, aucun manifeste OTA installable n'est publié. Le connecteur GitHub utilisé pour les modifications du code ne permet pas de créer des secrets de dépôt ; cette étape de configuration doit donc être faite par le propriétaire dans l'interface GitHub.
+
+## Démarrage multi-firmware AppStation
+
+Le bootloader lit les clés `mode`, `roza_slot` et `external_slot` dans la partition NVS dédiée `appstate`. Un redémarrage logiciel, un réveil deep-sleep ou un reset USB peut continuer le firmware tiers sélectionné. Une mise sous tension, un watchdog, un panic, un brownout ou un reset inconnu sélectionne РO3А et met à jour la copie inactive d'otadata avant de dépendre de cette sélection. Si le marqueur est absent ou illisible, le bootloader conserve la sélection OTA ESP-IDF standard.
+
+La partition AppState est séparée du NVS `nvs` utilisé par les applications tierces. Un firmware tiers qui efface son NVS normal ne doit donc pas effacer le marqueur de retour. Le firmware tiers n'est pas lancé depuis la microSD : il est copié dans un slot OTA interne. Un seul firmware tiers est actif en Flash à la fois.
+
+La nouvelle taille maximale des images ROZA OTA est 0x3E0000 octets. La CI doit refuser tout binaire plus grand.
 
 ## Limites de sécurité
 
