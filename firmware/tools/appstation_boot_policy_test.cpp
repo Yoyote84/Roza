@@ -26,8 +26,15 @@ int main() {
     // A manager stays selected even if another manager-shaped image is present.
     assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, 1, true, 0, 2) == 1);
 
-    // Invalid ESP-IDF selection is preserved for the stock loader's fallback path.
-    assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, -1, false, 0, 1) == -1);
+    // With no factory app, ESP-IDF's factory fallback can still recover to the sole manager.
+    assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, -1, false, 0, 1) == 0);
+
+    // If the manager is missing, keep the factory fallback rather than guessing.
+    assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, -1, false, -1, 0) == -1);
+
+    // A genuinely invalid selection and the ESP-IDF test slot remain untouched.
+    assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, -99, false, 0, 1) == -99);
+    assert(appstation_choose_boot_index(APPSTATION_RESET_POWER_ON, -2, false, 0, 1) == -2);
 
     return 0;
 }
