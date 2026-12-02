@@ -12,14 +12,15 @@ BOOTLOADER_OFFSET=0x0000
 PARTITION_TABLE_OFFSET=0x8000
 PARTITION_TABLE_SIZE=0x1000
 APP_OFFSET=0x20000
-APP_SLOT_SIZE=0x3F0000
+APP_SLOT_SIZE=0x3E0000
 ESP32S3_CHIP_ID=9
 EXPECTED_PARTITIONS=(
  (0x01,0x02,0x9000,0x5000,"nvs"),
  (0x01,0x01,0xE000,0x1000,"phy_init"),
  (0x01,0x00,0xF000,0x2000,"otadata"),
- (0x00,0x10,0x20000,0x3F0000,"ota_0"),
- (0x00,0x11,0x410000,0x3F0000,"ota_1"),
+ (0x00,0x10,0x20000,0x3E0000,"ota_0"),
+ (0x00,0x11,0x400000,0x3E0000,"ota_1"),
+ (0x01,0x02,0x7E0000,0x20000,"appstate"),
 )
 
 def sha256(path:Path)->str:
@@ -45,7 +46,7 @@ def validate_partition_table(data:bytes)->int:
   if size==0 or address+size>FLASH_SIZE:raise SystemExit(f"Invalid partition bounds for {label or 'unnamed'}")
   entries.append((ptype,subtype,address,size,label))
  if tuple(entries)!=EXPECTED_PARTITIONS:
-  raise SystemExit("Unsupported layout: expected exact ROZA NVS/PHY/otadata/ota_0/ota_1 layout")
+  raise SystemExit("Unsupported layout: expected exact ROZA NVS/PHY/otadata/ota_0/ota_1/appstate layout")
  ranges=sorted((a,a+z,n) for _t,_s,a,z,n in entries)
  for previous,current in zip(ranges,ranges[1:]):
   if previous[1]>current[0]:raise SystemExit(f"Partitions overlap: {previous[2]} and {current[2]}")
@@ -105,12 +106,14 @@ def main()->None:
   "Le script exige une confirmation et ne fait PAS de chip erase.\n"
   "Il efface uniquement otadata (0xF000..0x10FFF), puis écrit bootloader, table et OTA_0.\n"
   "NVS reste à 0x9000/0x5000 et PHY à 0xE000/0x1000 ; la microSD n'est jamais touchée.\n"
-  f"OTA_0 : 0x{APP_OFFSET:05x}, taille 0x{capacity:x}; OTA_1 : 0x410000, taille 0x3f0000.\n"
+  f"OTA_0 : 0x{APP_OFFSET:05x}, taille 0x{capacity:x}; OTA_1 : 0x400000, taille 0x{capacity:x}.\n"
+  "AppState NVS : 0x7E0000/0x20000 ; initialisée au premier démarrage.\n"
   f"Firmware : {len(app)} octets; SHA-256 : {sha256(sources['firmware'])}.\n",encoding="utf-8")
  (output/"FLASH-INFO.txt").write_text(
   "ROZA — Cardputer ADV ESP32-S3FN8 / 8 MiB / no PSRAM\n"
   "Full image: roza-cardputer-adv-8mb.bin @ 0x0000\n"
   "Included: bootloader 0x0000, partition table 0x8000, OTA_0 app 0x20000\n"
+  "AppState NVS reserved at 0x7E0000/0x20000; initialized on first boot.\n"
   "Full image overwrites the NVS region and resets ROZA settings.\n"
   "Use the migration kit to preserve NVS on existing ROZA factory installations.\n"
   "The microSD is not included or modified.\n"
