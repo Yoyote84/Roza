@@ -2,9 +2,10 @@ name: ROZA Web Screen Viewer + Cardputer ADV firmware
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/vhs-appstation-bootloader-prototype]
     paths:
       - "firmware/src/**"
+      - "firmware/bootloader/**"
       # Les bancs de test et outils doivent eux aussi déclencher le contrôle complet.
       - "firmware/tools/**"
       - "firmware/docs/**"
@@ -130,6 +131,25 @@ jobs:
           set -euo pipefail
           pio run -e cardputer-adv 2>&1 | tee "$RUNNER_TEMP/platformio-memory-report.txt"
 
+      - name: Build AppStation bootloader (ESP-IDF 5.5.6 / DIO)
+        working-directory: firmware
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --rm -v "$PWD/bootloader:/project" -w /project espressif/idf:v5.5.6 bash -lc 'idf.py set-target esp32s3 && idf.py build'
+          BOOTLOADER_BIN="$(find bootloader/build -type f -name bootloader.bin -print -quit)"
+          if [[ -z "$BOOTLOADER_BIN" || ! -s "$BOOTLOADER_BIN" ]]; then
+            echo "::error::Custom AppStation bootloader was not generated"
+            find bootloader/build -maxdepth 4 -type f -print || true
+            exit 1
+          fi
+          BOOTLOADER_BYTES="$(stat -c '%s' "$BOOTLOADER_BIN")"
+          if (( BOOTLOADER_BYTES > 0x8000 )); then
+            echo "::error::AppStation bootloader ($BOOTLOADER_BYTES bytes) overlaps the partition table at 0x8000"
+            exit 1
+          fi
+          cp "$BOOTLOADER_BIN" .pio/build/cardputer-adv/bootloader.bin
+          echo "AppStation ESP-IDF 5.5.6 DIO bootloader: $BOOTLOADER_BYTES bytes"
 
       - name: Run software regression suites
         working-directory: firmware
@@ -160,6 +180,10 @@ jobs:
           echo "::group::Stage-2 application modernization contracts"
           python tools/app_modernization_contract_test.py
           echo "::endgroup::"
+          echo "::group::AppStation boot policy tests"
+          g++ -std=c++17 -Wall -Wextra -Werror bootloader/bootloader_components/main/appstation_boot_policy.c tools/appstation_boot_policy_test.cpp -o /tmp/roza-appstation-boot-policy
+          /tmp/roza-appstation-boot-policy
+          echo "::endgroup::"
           echo "::group::Flash package guard tests"
           python tools/package_flash_test.py
           echo "::endgroup::"
@@ -182,7 +206,7 @@ jobs:
           BUILD=".pio/build/cardputer-adv"
           PACKAGE="$RUNNER_TEMP/roza-firmware-package"
           PIO_REPORT="$RUNNER_TEMP/platformio-memory-report.txt"
-          APP_PARTITION_BYTES=$((0x3F0000))
+          APP_PARTITION_BYTES=$((0x3E0000))
           FLASH_BYTES=$((8 * 1024 * 1024))
           mkdir -p "$PACKAGE"
 
@@ -305,8 +329,10 @@ jobs:
                   "otadata_offset": "0xF000",
                   "otadata_bytes": 8192,
                   "ota_0_offset": "0x20000",
-                  "ota_1_offset": "0x410000",
+                  "ota_1_offset": "0x400000",
                   "each_slot_bytes": app_partition_bytes,
+                  "appstate_offset": "0x7E0000",
+                  "appstate_bytes": 131072,
                   "rollback_enabled_in_sdkconfig": True
               },
               "platformio_linked_memory_summary": {
