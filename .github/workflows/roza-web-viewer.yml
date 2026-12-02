@@ -181,7 +181,8 @@ jobs:
           python tools/app_modernization_contract_test.py
           echo "::endgroup::"
           echo "::group::AppStation boot policy tests"
-          g++ -std=c++17 -Wall -Wextra -Werror bootloader/bootloader_components/main/appstation_boot_policy.c tools/appstation_boot_policy_test.cpp -o /tmp/roza-appstation-boot-policy
+          gcc -std=c11 -Wall -Wextra -Werror -c bootloader/bootloader_components/main/appstation_boot_policy.c -o /tmp/roza-appstation-boot-policy.o
+          g++ -std=c++17 -Wall -Wextra -Werror /tmp/roza-appstation-boot-policy.o tools/appstation_boot_policy_test.cpp -o /tmp/roza-appstation-boot-policy
           /tmp/roza-appstation-boot-policy
           echo "::endgroup::"
           echo "::group::Flash package guard tests"
