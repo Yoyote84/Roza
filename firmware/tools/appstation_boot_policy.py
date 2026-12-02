@@ -49,11 +49,11 @@ def select_boot_target(record: BootRecord, reset: ResetCause,
     """Fail closed: only a clean software reset may continue a third-party image."""
     if not record.valid:
         return (BootDecision(Target.ROZA, record.roza_slot, "invalid_record_roza_fallback")
-                if roza_slot_valid else BootDecision(Target.RECOVERY, None, "no_valid_record_or_roza"))
+                if roza_slot_valid else BootDecision(Target.RECOVERY, None, "invalid_record_no_roza"))
 
+    # A third-party image is never a substitute for the trusted manager/recovery path.
     if not roza_slot_valid:
-        return (BootDecision(Target.THIRD_PARTY, record.third_party_slot, "roza_missing_third_party_fallback")
-                if third_party_slot_valid else BootDecision(Target.RECOVERY, None, "no_valid_firmware"))
+        return BootDecision(Target.RECOVERY, None, "roza_manager_missing")
 
     if record.mode == Mode.ROZA:
         return BootDecision(Target.ROZA, record.roza_slot, "manager_mode")
