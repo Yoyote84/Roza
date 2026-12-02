@@ -24,8 +24,12 @@ class AppStationBootPolicyTests(unittest.TestCase):
         result = select_boot_target(self.record, ResetCause.SOFTWARE, True, True)
         self.assertEqual((result.target, result.slot), (Target.THIRD_PARTY, 1))
 
+    def test_deep_sleep_wake_resumes_third_party(self):
+        result = select_boot_target(self.record, ResetCause.DEEPSLEEP, True, True)
+        self.assertEqual((result.target, result.slot), (Target.THIRD_PARTY, 1))
+
     def test_power_loss_returns_to_roza(self):
-        for reset in (ResetCause.POWER_ON, ResetCause.BROWNOUT, ResetCause.DEEPSLEEP):
+        for reset in (ResetCause.POWER_ON, ResetCause.BROWNOUT):
             with self.subTest(reset=reset):
                 result = select_boot_target(self.record, reset, True, True)
                 self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
@@ -37,8 +41,10 @@ class AppStationBootPolicyTests(unittest.TestCase):
                 self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
 
     def test_missing_third_party_image_returns_to_roza(self):
-        result = select_boot_target(self.record, ResetCause.SOFTWARE, True, False)
-        self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
+        for reset in (ResetCause.SOFTWARE, ResetCause.DEEPSLEEP):
+            with self.subTest(reset=reset):
+                result = select_boot_target(self.record, reset, True, False)
+                self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
 
     def test_missing_roza_enters_recovery_even_if_third_party_exists(self):
         result = select_boot_target(self.record, ResetCause.POWER_ON, False, True)
