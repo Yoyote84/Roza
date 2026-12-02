@@ -1,0 +1,8 @@
+# Match the active Cardputer ADV flash and OTA rollback settings.
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Preserve the stock ESP-IDF watchdog and partition/image validation defaults.
+CONFIG_BOOTLOADER_WDT_ENABLE=y
