@@ -1,6 +1,7 @@
 #pragma once
 
 #include <stdbool.h>
+#include <stdint.h>
 
 // Pure boot-selection policy shared by the host tests and the experimental
 // ESP-IDF 5.5.6 bootloader. Keep hardware reads and image verification outside.
@@ -48,4 +49,37 @@ static inline int appstation_choose_boot_index(
     }
 
     return selected_index;
+}
+
+static inline bool appstation_calculate_ota_selection(
+    int active_entry_index,
+    uint32_t current_ota_sequence,
+    uint32_t target_slot_index,
+    uint32_t app_count,
+    uint32_t *next_ota_sequence,
+    int *destination_entry_index)
+{
+    if (next_ota_sequence == NULL || destination_entry_index == NULL ||
+        app_count == 0 || target_slot_index >= app_count ||
+        active_entry_index < -1 || active_entry_index > 1) {
+        return false;
+    }
+
+    if (active_entry_index == -1) {
+        *next_ota_sequence = target_slot_index + 1;
+        *destination_entry_index = 0;
+        return true;
+    }
+
+    // Keep the sequence increasing and prevent wraparound. Refuse the update
+    // rather than create an ambiguous OTA record near UINT32_MAX.
+    if (current_ota_sequence > UINT32_MAX - app_count - 1) {
+        return false;
+    }
+
+    const uint32_t slot_delta =
+        (target_slot_index + app_count - (current_ota_sequence % app_count)) % app_count;
+    *next_ota_sequence = current_ota_sequence + 1 + slot_delta;
+    *destination_entry_index = 1 - active_entry_index;
+    return true;
 }
