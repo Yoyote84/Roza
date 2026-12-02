@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
+import csv
 import unittest
+from pathlib import Path
 
 from tools.appstation_boot_policy import (
     BootRecord, Mode, ResetCause, Target, select_boot_target,
@@ -53,6 +55,28 @@ class AppStationBootPolicyTests(unittest.TestCase):
     def test_no_valid_image_enters_recovery(self):
         result = select_boot_target(self.record, ResetCause.POWER_ON, False, False)
         self.assertEqual((result.target, result.slot), (Target.RECOVERY, None))
+
+    def test_current_flash_layout_has_no_third_party_firmware_slot(self):
+        partition_file = Path(__file__).resolve().parents[1] / "partitions_8MB.csv"
+        with partition_file.open(newline="", encoding="utf-8") as stream:
+            rows = csv.reader(
+                line for line in stream
+                if line.strip() and not line.lstrip().startswith("#")
+            )
+            entries = [row for row in rows if len(row) >= 5 and row[0].strip()]
+
+        app_entries = [
+            (row[0].strip(), int(row[3].strip(), 0), int(row[4].strip(), 0))
+            for row in entries if row[1].strip() == "app"
+        ]
+        self.assertCountEqual([name for name, _, _ in app_entries], ["ota_0", "ota_1"])
+
+        cursor = 0x20000
+        for name, offset, size in sorted(app_entries, key=lambda item: item[1]):
+            with self.subTest(partition=name):
+                self.assertEqual(offset, cursor)
+                cursor = offset + size
+        self.assertEqual(cursor, 0x800000)
 
 
 if __name__ == "__main__":
