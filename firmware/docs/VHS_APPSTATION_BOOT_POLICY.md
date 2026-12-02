@@ -36,10 +36,10 @@ Le principe est volontairement conservateur : seul un redémarrage logiciel prop
 
 ## Tests
 
-Exécuter depuis `firmware/tools` :
+Exécuter depuis le répertoire `firmware` (comme dans la CI) :
 
 ```sh
-python3 -m unittest -v test_appstation_boot_policy.py
+python3 -m unittest -v tools.test_appstation_boot_policy
 ```
 
 Le test couvre 8 scénarios : marqueur invalide, mode gestionnaire, redémarrage logiciel, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images.
