@@ -40,6 +40,7 @@ typedef struct {
 } appstation_boot_decision_t;
 
 appstation_boot_decision_t appstation_boot_decide(const appstation_boot_input_t *input);
+appstation_reset_class_t appstation_classify_reset_reason(uint32_t reset_reason);
 uint32_t appstation_next_ota_seq(uint32_t current_seq, uint8_t slot, uint8_t slot_count);
 
 #ifdef __cplusplus
