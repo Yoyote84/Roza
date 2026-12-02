@@ -7,6 +7,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 #include <stdbool.h>
+#include <sys/reent.h>
 #include <string.h>
 #include "sdkconfig.h"
 #include "esp_log.h"
