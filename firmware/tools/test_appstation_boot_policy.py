@@ -1,0 +1,53 @@
+#!/usr/bin/env python3
+import unittest
+
+from appstation_boot_policy import (
+    BootRecord, Mode, ResetCause, Target, select_boot_target,
+)
+
+
+class AppStationBootPolicyTests(unittest.TestCase):
+    def setUp(self):
+        self.record = BootRecord(True, Mode.THIRD_PARTY, 0, 1)
+
+    def test_invalid_marker_never_selects_third_party(self):
+        record = BootRecord(False, Mode.THIRD_PARTY, 0, 1)
+        result = select_boot_target(record, ResetCause.SOFTWARE, True, True)
+        self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
+
+    def test_manager_mode_selects_roza(self):
+        record = BootRecord(True, Mode.ROZA, 0, 1)
+        result = select_boot_target(record, ResetCause.SOFTWARE, True, True)
+        self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
+
+    def test_clean_software_restart_continues_third_party(self):
+        result = select_boot_target(self.record, ResetCause.SOFTWARE, True, True)
+        self.assertEqual((result.target, result.slot), (Target.THIRD_PARTY, 1))
+
+    def test_power_loss_returns_to_roza(self):
+        for reset in (ResetCause.POWER_ON, ResetCause.BROWNOUT, ResetCause.DEEPSLEEP):
+            with self.subTest(reset=reset):
+                result = select_boot_target(self.record, reset, True, True)
+                self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
+
+    def test_crash_or_watchdog_returns_to_roza(self):
+        for reset in (ResetCause.WATCHDOG, ResetCause.PANIC, ResetCause.UNKNOWN):
+            with self.subTest(reset=reset):
+                result = select_boot_target(self.record, reset, True, True)
+                self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
+
+    def test_missing_third_party_image_returns_to_roza(self):
+        result = select_boot_target(self.record, ResetCause.SOFTWARE, True, False)
+        self.assertEqual((result.target, result.slot), (Target.ROZA, 0))
+
+    def test_missing_roza_uses_valid_third_party_as_last_resort(self):
+        result = select_boot_target(self.record, ResetCause.POWER_ON, False, True)
+        self.assertEqual((result.target, result.slot), (Target.THIRD_PARTY, 1))
+
+    def test_no_valid_image_enters_recovery(self):
+        result = select_boot_target(self.record, ResetCause.POWER_ON, False, False)
+        self.assertEqual((result.target, result.slot), (Target.RECOVERY, None))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
