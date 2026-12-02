@@ -118,6 +118,7 @@ bool appstationPrepareLaunch(const esp_partition_t *target) {
 }
 
 bool appstationClearLaunchIfRunningRoza() {
+    if (!initialized) return true;
     LaunchState state;
     if (!readLaunchState(state)) return false;
     if (state.mode != kExternalMode) return true;
