@@ -11,7 +11,7 @@ Définir et tester le comportement attendu avant d'intégrer une politique au se
 - РO3А est construit avec pioarduino 55.03.313, Arduino-ESP32 3.3.13 et ESP-IDF 5.5.6 ; Flash DIO 8 Mo ; rollback activé.
 - Le bootloader ESP-IDF sélectionne une application selon la table et `otadata`. Le rollback A/B transforme une image `NEW` en `PENDING_VERIFY` ; si elle redémarre avant confirmation, elle est marquée `ABORTED` et le slot précédent est sélectionné.
 - Espressif documente les mécanismes d'extension du bootloader et rappelle que le bootloader n'est pas mis à jour par l'OTA applicative standard.
-- Le démarrage ESP32-S3 présente une voie particulière au réveil profond : la ROM peut appeler un stub situé en mémoire RTC avant le second-stage bootloader. Le modèle AppStation ne garantit donc le retour au gestionnaire après deep sleep que si cette voie revient bien au démarrage normal.
+- Le démarrage ESP32-S3 présente une voie particulière au réveil profond : la ROM peut appeler un stub situé en mémoire RTC avant le second-stage bootloader. Le modèle AppStation ne garantit donc la reprise après deep sleep que si cette voie revient bien au démarrage normal.
 - SmartBoot est une référence de produit et de code, mais son bootloader ne doit pas être copié comme binaire dans ROZA : il faut reconstruire une version propre à l'IDF 5.5.6 et valider sa table de partitions/rollback.
 
 Sources :
@@ -29,12 +29,14 @@ Le modèle de référence se trouve dans `firmware/tools/appstation_boot_policy.
 | absent / invalide | toute cause | récupération |
 | mode РO3А | toute cause | slot РO3А |
 | mode tiers | redémarrage logiciel propre | firmware tiers |
-| mode tiers | mise sous tension / brownout / deep sleep* | РO3А |
+| mode tiers | réveil deep sleep* | firmware tiers |
+| mode tiers | mise sous tension / brownout | РO3А |
 | mode tiers | watchdog / panic / cause inconnue | РO3А |
 | image РO3А absente | toute cause | récupération — aucun démarrage tiers sans gestionnaire fiable |
+| image tierce absente | redémarrage logiciel ou réveil deep sleep | РO3А |
 | aucune image valide | toute cause | récupération |
 
-Le principe est volontairement conservateur : seul un redémarrage logiciel propre peut poursuivre le firmware tiers. Une coupure, un watchdog, un panic ou un reset non reconnu ramène au gestionnaire.
+Le principe est volontairement conservateur : un redémarrage logiciel propre ou un réveil deep sleep contrôlé peut poursuivre le firmware tiers. Une mise sous tension, un brownout, un watchdog, un panic ou un reset non reconnu ramène au gestionnaire.
 
 * Le cas deep sleep suppose que le stub de réveil ROM retourne au démarrage normal et laisse le second-stage bootloader appliquer la politique. Un firmware tiers qui installe un stub RTC personnalisé doit être contrôlé ou refusé tant que ce chemin n'est pas maîtrisé.
 
@@ -46,7 +48,7 @@ Exécuter depuis le répertoire `firmware` (comme dans la CI) :
 python3 -m unittest -v tools.test_appstation_boot_policy
 ```
 
-Le test couvre 8 scénarios : marqueur invalide, mode gestionnaire, redémarrage logiciel, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images.
+Le test couvre 9 scénarios : marqueur invalide, mode gestionnaire, redémarrage logiciel, reprise après deep sleep, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images.
 
 ## Limites non résolues — aucun flash autorisé
 
@@ -63,6 +65,6 @@ Le marqueur réel devra être redondant, versionné, CRC-protégé et écrit ava
 
 ## Critère d'acceptation pour poursuivre
 
-Aucun code ne doit être fusionné dans le bootloader de production tant que les tests sur ESP-IDF 5.5.6 ne démontrent pas les transitions OTA standard et tierces, y compris les resets software, watchdog, brownout et coupures simulées. L'image de récupération série et la procédure de restauration doivent être publiées avant le premier essai sur carte.
+Aucun code ne doit être fusionné dans le bootloader de production tant que les tests sur ESP-IDF 5.5.6 ne démontrent pas les transitions OTA standard et tierces, y compris les resets software, deep sleep, watchdog, brownout et coupures simulées. L'image de récupération série et la procédure de restauration doivent être publiées avant le premier essai sur carte.
 
 **Conclusion provisoire :** la politique est définie et son modèle hôte est testable. L'intégration réelle au bootloader et les essais sur cible restent obligatoires ; l'étape 2 ne sera déclarée terminée qu'après ces validations.
