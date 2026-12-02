@@ -6,7 +6,18 @@
 
 Définir et tester le comportement attendu avant d'intégrer une politique au second-stage bootloader. Cette étape ne doit pas casser la table de partitions, le rollback OTA A/B, ni l'installation USB de récupération.
 
-## Références techniques vérifiées
+## Blocage matériel confirmé : aucun slot firmware AppStation libre
+
+La table réelle `firmware/partitions_8MB.csv` ne contient que deux partitions applicatives :
+- `ota_0` : `0x20000` à `0x410000`, taille `0x3F0000` ;
+- `ota_1` : `0x410000` à `0x800000`, taille `0x3F0000`.
+
+Elles occupent sans espace libre toute la zone flash de `0x20000` à `0x800000`. Il n'existe ni partition `factory`, ni partition `appstation`, ni troisième emplacement applicatif. Les champs `roza_slot` et `third_party_slot` du modèle sont donc des identifiants **logiques de simulation**, pas des adresses ni des partitions utilisables.
+
+La microSD peut stocker les fichiers `.bin`, mais le second-stage bootloader ESP-IDF standard sélectionne les applications dans les partitions flash déclarées. Un fichier présent sur SD ne devient pas automatiquement une image amorçable. Il faudrait un chargeur personnalisé qui copie l'image dans une partition flash dédiée, ou une architecture de chargement entièrement différente. Écraser `ota_0` ou `ota_1` pour y placer une application tierce compromettrait le mécanisme de mise à jour A/B.
+
+**Conséquence : l'installation et le démarrage de vrais firmwares tiers sont bloqués tant que le partitionnement et la stratégie OTA ne sont pas redessinés.** Le test hôte ajouté vérifie que la table ne présente pas de slot tiers libre.
+
 
 - РO3А est construit avec pioarduino 55.03.313, Arduino-ESP32 3.3.13 et ESP-IDF 5.5.6 ; Flash DIO 8 Mo ; rollback activé.
 - Le bootloader ESP-IDF sélectionne une application selon la table et `otadata`. Le rollback A/B transforme une image `NEW` en `PENDING_VERIFY` ; si elle redémarre avant confirmation, elle est marquée `ABORTED` et le slot précédent est sélectionné.
