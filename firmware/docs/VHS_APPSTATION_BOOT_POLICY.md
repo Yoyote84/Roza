@@ -1,8 +1,20 @@
 # РO3А — VHS AppStation : étape 2/5, prototype de politique de démarrage
 
-**Statut : prototype hôte / contrat de sécurité uniquement. Pas un bootloader ESP-IDF flashable.**
+**Statut : prototype de second-stage bootloader ESP-IDF 5.5.6 ajouté dans un sous-projet isolé. Compilation CI demandée ; aucune validation physique et aucun flash de production.**
 
 ## Objectif
+
+## Implémentation réelle ajoutée dans cette étape
+
+Le sous-projet isolé `firmware/appstation_bootloader/` contient maintenant :
+- un remplacement de `bootloader_start.c` basé sur la source officielle exacte ESP-IDF v5.5.6 ;
+- une règle de sélection : au démarrage à froid `RESET_REASON_CHIP_POWER_ON`, le bootloader choisit la partition `factory` (gestionnaire) ; sur les autres causes, il conserve la sélection normale ESP-IDF ;
+- une configuration de test qui conserve explicitement `CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y` ;
+- une table de partitions de test et une application minimale pour construire le projet ;
+- des tests statiques de contrat et une étape CI qui compile le projet PlatformIO séparément.
+
+Cette implémentation est un vrai remplacement du second-stage bootloader dans un environnement de compilation distinct. Elle n'est volontairement pas reliée au firmware ROZA de production. La règle reprend le modèle de retour au gestionnaire au démarrage à froid ; elle ne prétend pas encore fournir un mécanisme complet de récupération après chaque crash ou reset arbitraire.
+
 
 Définir et tester le comportement attendu avant d'intégrer une politique au second-stage bootloader. Cette étape ne doit pas casser la table de partitions, le rollback OTA A/B, ni l'installation USB de récupération.
 
@@ -16,7 +28,7 @@ Elles occupent sans espace libre toute la zone flash de `0x20000` à `0x800000`.
 
 La microSD peut stocker les fichiers `.bin`, mais le second-stage bootloader ESP-IDF standard sélectionne les applications dans les partitions flash déclarées. Un fichier présent sur SD ne devient pas automatiquement une image amorçable. Il faudrait un chargeur personnalisé qui copie l'image dans une partition flash dédiée, ou une architecture de chargement entièrement différente. Écraser `ota_0` ou `ota_1` pour y placer une application tierce compromettrait le mécanisme de mise à jour A/B.
 
-**Conséquence : l'installation et le démarrage de vrais firmwares tiers sont bloqués tant que le partitionnement et la stratégie OTA ne sont pas redessinés.** Le test hôte ajouté vérifie que la table ne présente pas de slot tiers libre. La suite comprend maintenant 10 tests.
+**Conséquence : l'installation et le démarrage de vrais firmwares tiers sont bloqués tant que le partitionnement et la stratégie OTA ne sont pas redessinés.** Le test hôte ajouté vérifie que la table de production ne présente pas de slot tiers libre. La suite comprend maintenant 10 tests de politique et de garde-fous.
 
 ## Références techniques vérifiées
 
@@ -57,10 +69,21 @@ Le principe est volontairement conservateur : un redémarrage logiciel propre ou
 Exécuter depuis le répertoire `firmware` (comme dans la CI) :
 
 ```sh
-python3 -m unittest -v tools.test_appstation_boot_policy
+python3 -m unittest -v tools.test_appstation_boot_policy tools.test_appstation_bootloader_contract
 ```
 
 La suite couvre 10 tests : 9 scénarios de politique (marqueur invalide, mode gestionnaire, redémarrage logiciel, reprise après deep sleep, coupure, watchdog/panic, image tierce absente, image РO3А absente et absence des deux images) et 1 vérification de la table physique confirmant l'absence de slot tiers.
+
+## Incompatibilité de capacité et de rollback — aucun flash autorisé
+
+La table de test du nouveau sous-projet réserve un slot `factory` de 0x3A0000 (3 801 088 octets), puis deux slots OTA de 0x200000 (2 097 152 octets) chacun et une partition de données. Elle sert uniquement à compiler et tester la sélection de partitions. Les deux slots OTA de 2 Mio ne peuvent pas accueillir le firmware РO3А actuel ; cette table n'est donc pas une solution de migration pour l'appareil.
+
+La stratégie SmartBoot « gestionnaire factory + applications OTA dynamiques » ne conserve pas automatiquement l'OTA A/B de РO3А. Il faut choisir explicitement entre :
+- préserver les deux slots OTA actuels, ce qui ne laisse aucun espace pour un gestionnaire ni des firmwares tiers ;
+- réserver un gestionnaire et des slots d'applications, ce qui réduit ou supprime la capacité OTA A/B actuelle ;
+- concevoir un mécanisme de mise à jour/rollback différent, avec staging sur SD et procédure de récupération vérifiée.
+
+Le prototype conserve le rollback ESP-IDF dans sa configuration de test ; cela ne prouve pas encore la compatibilité des applications tierces génériques avec le statut `PENDING_VERIFY`.
 
 ## Limites non résolues — aucun flash autorisé
 
@@ -79,4 +102,4 @@ Le marqueur réel devra être redondant, versionné, CRC-protégé et écrit ava
 
 Aucun code ne doit être fusionné dans le bootloader de production tant que les tests sur ESP-IDF 5.5.6 ne démontrent pas les transitions OTA standard et tierces, y compris les resets software, deep sleep, watchdog, brownout et coupures simulées. L'image de récupération série et la procédure de restauration doivent être publiées avant le premier essai sur carte.
 
-**Conclusion provisoire :** la politique est définie et son modèle hôte est testable. L'intégration réelle au bootloader et les essais sur cible restent obligatoires ; l'étape 2 ne sera déclarée terminée qu'après ces validations.
+**Conclusion :** le code source du second-stage bootloader de test et son sous-projet de compilation existent maintenant dans le dépôt. L'étape 2 reste bloquée pour validation complète tant que la CI de compilation n'est pas verte, que la stratégie de partitionnement/OTA n'est pas arrêtée et que les tests de démarrage n'ont pas été réalisés sur un Cardputer ADV avec une procédure de restauration USB.
