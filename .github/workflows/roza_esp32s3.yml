@@ -63,6 +63,12 @@ jobs:
       - name: Tester la politique de démarrage VHS AppStation (modèle hôte)
         run: python -m unittest -v tools.test_appstation_boot_policy
 
+      - name: Vérifier le contrat du bootloader AppStation isolé
+        run: python -m unittest -v tools.test_appstation_bootloader_contract
+
+      - name: Compiler le prototype de bootloader AppStation (ESP-IDF 5.5.6)
+        run: platformio run -c appstation_bootloader/platformio.ini -e appstation-bootloader
+
       - name: Compiler le firmware avec PlatformIO
         run: |
           platformio run -e cardputer-adv
