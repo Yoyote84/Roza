@@ -1,0 +1,12 @@
+# Build-only partition map for AppStation bootloader prototype.
+# NOT compatible with current ROZA OTA firmware and NOT for flashing.
+# The large factory slot models a protected manager; two smaller OTA slots
+# demonstrate the selection path but cannot hold the current ROZA OTA image.
+# Name,     Type, SubType, Offset,   Size
+nvs,        data, nvs,     0x9000,   0x5000
+otadata,    data, ota,     0xe000,   0x2000
+phy_init,   data, phy,     0x10000,  0x1000
+factory,    app,  factory, 0x20000,  0x3A0000
+ota_0,      app,  ota_0,   0x3C0000, 0x200000
+ota_1,      app,  ota_1,   0x5C0000, 0x200000
+appstate,   data, nvs,     0x7C0000, 0x40000
